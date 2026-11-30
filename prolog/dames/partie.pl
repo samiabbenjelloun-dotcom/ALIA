@@ -1,6 +1,5 @@
-% Charge le plateau et l'IA, qui fournit actuellement la generation des coups
-% legaux. Le futur regles.pl pourra fournir cette liste de coups a verifier.
-:- consult('plateau.pl').
+% Charge les regles partagees par le moteur de partie et l'IA.
+:- consult('regles.pl').
 :- consult('ia_aleatoire.pl').
 
 % Lance une partie entre un joueur humain et une IA.
@@ -64,7 +63,7 @@ tour_partie(Plateau, Joueur, ActeurBlanc, ActeurNoir, Gagnant) :-
     ;
         acteur_du_tour(Joueur, ActeurBlanc, ActeurNoir, Acteur),
         choisir_coup(Acteur, Plateau, Joueur, CoupsLegaux, Coup),
-        appliquer_coup(Plateau, Joueur, Coup, NouveauPlateau),
+        appliquer_coup(Plateau, Coup, NouveauPlateau),
         joueur_suivant(Joueur, JoueurSuivant),
         tour_partie(NouveauPlateau, JoueurSuivant,
                     ActeurBlanc, ActeurNoir, Gagnant)
@@ -78,8 +77,8 @@ acteur_du_tour(noir, _, ActeurNoir, ActeurNoir).
 choisir_coup(joueur, _, _, CoupsLegaux, Coup) :-
     afficher_coups_legaux(CoupsLegaux, 1),
     lire_numero_coup(CoupsLegaux, Coup).
-choisir_coup(ia(_, _), Plateau, Joueur, _, Coup) :-
-    ia_aleatoire(Plateau, Coup, Joueur),
+choisir_coup(ia(_, _), _, _, CoupsLegaux, Coup) :-
+    ia_aleatoire(CoupsLegaux, Coup),
     write('Coup de l''IA : '),
     write(Coup), nl.
 
@@ -105,35 +104,6 @@ lire_numero_coup(Coups, Coup) :-
         write('Choix invalide. Veuillez recommencer.'), nl,
         fail
     ).
-
-% Applique un coup legal et promeut un pion qui atteint la derniere rangee.
-appliquer_coup(Plateau, Joueur, coup(Origine, Parcours, Prises),
-               NouveauPlateau) :-
-    case_a(Plateau, Origine, Piece),
-    appliquer_parcours(Plateau, Origine, Piece, Parcours, Prises,
-                       PlateauApresCoup, PositionFinale),
-    ( promotion(Piece, Joueur, PositionFinale) ->
-        dame_joueur(Joueur, Dame),
-        remplacer_case(PlateauApresCoup, PositionFinale, Dame, NouveauPlateau)
-    ;
-        NouveauPlateau = PlateauApresCoup
-    ).
-
-% Termine l'application d'un parcours lorsque toutes ses etapes sont traitees.
-appliquer_parcours(Plateau, Position, _, [], [], Plateau, Position).
-
-% Applique un deplacement simple (un seul point d'arrivee, aucune prise).
-appliquer_parcours(Plateau, Origine, Piece, [Destination], [],
-                   NouveauPlateau, Destination) :-
-    remplacer_case(Plateau, Origine, case_vide, PlateauVide),
-    remplacer_case(PlateauVide, Destination, Piece, NouveauPlateau).
-
-% Applique une etape de prise, puis continue le parcours de rafle.
-appliquer_parcours(Plateau, Position, Piece, [Destination|Destinations],
-                   [Prise|Prises], NouveauPlateau, PositionFinale) :-
-    appliquer_prise(Plateau, Position, Destination, Prise, Piece, PlateauSuivant),
-    appliquer_parcours(PlateauSuivant, Destination, Piece, Destinations,
-                       Prises, NouveauPlateau, PositionFinale).
 
 % Passe du joueur blanc au joueur noir, ou inversement.
 joueur_suivant(blanc, noir).
