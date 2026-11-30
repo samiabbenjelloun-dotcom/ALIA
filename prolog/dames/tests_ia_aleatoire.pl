@@ -9,10 +9,26 @@ test(choisit_un_coup_legal_du_plateau_initial) :-
     ia_aleatoire(Plateau, Coup, blanc),
     memberchk(Coup, CoupsLegaux).
 
+test(jouer_aleatoire_applique_le_coup_au_nouveau_plateau) :-
+    plateau_initial(Plateau),
+    jouer_aleatoire(Plateau, blanc, coup(Origine, [Destination], []), NouveauPlateau),
+    case_a(Plateau, Origine, pion_blanc),
+    case_a(NouveauPlateau, Origine, case_vide),
+    case_a(NouveauPlateau, Destination, pion_blanc),
+    Plateau \== NouveauPlateau.
+
 test(force_une_prise_et_retourne_les_coordonnees_valides) :-
     plateau_de_test([pos(4, 3)], [pos(5, 4)], Plateau),
     coups_legaux(Plateau, blanc, [Coup]),
     Coup == coup(pos(4, 3), [pos(6, 5)], [pos(5, 4)]).
+
+test(appliquer_coup_enleve_les_pieces_capturees) :-
+    plateau_de_test([pos(4, 3)], [pos(5, 4)], Plateau),
+    coups_legaux(Plateau, blanc, [Coup]),
+    appliquer_coup(Plateau, Coup, NouveauPlateau, blanc),
+    case_a(NouveauPlateau, pos(4, 3), case_vide),
+    case_a(NouveauPlateau, pos(5, 4), case_vide),
+    case_a(NouveauPlateau, pos(6, 5), pion_blanc).
 
 test(les_pions_noirs_peuvent_aussi_prendre) :-
     plateau_de_test([pos(5, 4)], [pos(6, 5)], Plateau),
@@ -29,6 +45,12 @@ test(un_pion_promu_termine_sa_rafle) :-
     plateau_de_test([pos(8, 3)], [pos(9, 4), pos(9, 6)], Plateau),
     coups_legaux(Plateau, blanc, [Coup]),
     Coup == coup(pos(8, 3), [pos(10, 5)], [pos(9, 4)]).
+
+test(appliquer_coup_promeut_le_pion) :-
+    plateau_de_test([pos(8, 3)], [pos(9, 4), pos(9, 6)], Plateau),
+    coups_legaux(Plateau, blanc, [Coup]),
+    appliquer_coup(Plateau, Coup, NouveauPlateau, blanc),
+    case_a(NouveauPlateau, pos(10, 5), dame_blanche).
 
 test(choisit_uniquement_une_prise_maximale) :-
     plateau_de_test([pos(4, 3), pos(4, 7)],

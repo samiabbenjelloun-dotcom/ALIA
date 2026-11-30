@@ -12,6 +12,51 @@ ia_aleatoire(Plateau, Coup, Joueur) :-
     random_member(Coup, Coups),
     !.
 
+% jouer_aleatoire(+Plateau, +Joueur, -Coup, -NouveauPlateau)
+% Choisit un coup aleatoire puis renvoie le plateau apres son application.
+jouer_aleatoire(Plateau, Joueur, Coup, NouveauPlateau) :-
+    ia_aleatoire(Plateau, Coup, Joueur),
+    appliquer_coup(Plateau, Coup, NouveauPlateau, Joueur).
+
+% appliquer_coup(+Plateau, +Coup, -NouveauPlateau, +Joueur)
+% N'applique que les coups legaux du joueur indique.
+appliquer_coup(Plateau, Coup, NouveauPlateau, Joueur) :-
+    plateau_valide(Plateau),
+    joueur_valide(Joueur),
+    coups_legaux(Plateau, Joueur, Coups),
+    memberchk(Coup, Coups),
+    Coup = coup(Origine, Parcours, Prises),
+    case_a(Plateau, Origine, Piece),
+    appliquer_parcours(Plateau, Origine, Piece, Parcours, Prises, PlateauApresCoup),
+    finaliser_plateau(PlateauApresCoup, Joueur, Piece, Parcours, NouveauPlateau).
+
+appliquer_parcours(Plateau, Origine, Piece, [Destination], [], NouveauPlateau) :-
+    remplacer_case(Plateau, Origine, case_vide, Plateau1),
+    remplacer_case(Plateau1, Destination, Piece, NouveauPlateau).
+appliquer_parcours(Plateau, Origine, Piece, Parcours, Prises, NouveauPlateau) :-
+    Prises \= [],
+    appliquer_rafle(Plateau, Origine, Piece, Parcours, Prises, NouveauPlateau).
+
+appliquer_rafle(Plateau, _, _, [], [], Plateau).
+appliquer_rafle(Plateau, Origine, Piece, [Destination|Parcours],
+                [Prise|Prises], NouveauPlateau) :-
+    remplacer_case(Plateau, Origine, case_vide, Plateau1),
+    remplacer_case(Plateau1, Prise, case_vide, Plateau2),
+    remplacer_case(Plateau2, Destination, Piece, Plateau3),
+    appliquer_rafle(Plateau3, Destination, Piece, Parcours, Prises, NouveauPlateau).
+
+finaliser_plateau(Plateau, Joueur, Piece, Parcours, NouveauPlateau) :-
+    derniere_destination(Parcours, Destination),
+    (   promotion(Piece, Joueur, Destination)
+    ->  dame_joueur(Joueur, Dame),
+        remplacer_case(Plateau, Destination, Dame, NouveauPlateau)
+    ;   NouveauPlateau = Plateau
+    ).
+
+derniere_destination([Destination], Destination).
+derniere_destination([_|Parcours], Destination) :-
+    derniere_destination(Parcours, Destination).
+
 % Renvoie uniquement les prises de longueur maximale lorsqu'une prise existe.
 coups_legaux(Plateau, Joueur, Coups) :-
     findall(Coup, coup_de_prise(Plateau, Joueur, Coup), PrisesBrutes),
