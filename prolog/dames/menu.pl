@@ -1,5 +1,7 @@
 % Point d'entree du menu : collecte la configuration, l'affiche, puis lance
-% le squelette correspondant au mode de jeu choisi.
+% le mode de jeu choisi.
+:- consult('partie.pl').
+
 menu :-
     nl,
     write('=== Jeu de dames ==='), nl,
@@ -147,32 +149,14 @@ lire_entier_positif(Question, Nombre) :-
         fail
     ).
 
-% Squelette du lancement Joueur VS IA, a relier au moteur de jeu.
+% Lance une partie Joueur VS IA avec le moteur de partie.
 lancer_joueur_vs_ia(NiveauIA, PremierJoueur) :-
-    write('Lancement Joueur VS IA : IA '),
-    write(NiveauIA),
-    write(', premier joueur '),
-    write(PremierJoueur),
-    write('.'), nl.
+    lancer_partie_joueur_ia(NiveauIA, PremierJoueur).
 
-% Squelette du lancement IA VS IA, a relier au moteur de jeu.
+% Lance une partie entre deux IA avec le moteur de partie.
 lancer_ia_vs_ia(NiveauIA1, NiveauIA2, PremierJoueur) :-
-    write('Lancement IA VS IA : IA 1 '),
-    write(NiveauIA1),
-    write(', IA 2 '),
-    write(NiveauIA2),
-    write(', premier joueur '),
-    write(PremierJoueur),
-    write('.'), nl.
+    lancer_partie_ia_ia(NiveauIA1, NiveauIA2, PremierJoueur).
 
-% Squelette de la generation de parties multiples, a relier au moteur de jeu.
+% Lance la simulation du nombre de parties demande.
 lancer_generation(NbParties, NiveauIA1, NiveauIA2, Premier) :-
-    write('Lancement de '),
-    write(NbParties),
-    write(' parties : IA 1 '),
-    write(NiveauIA1),
-    write(', IA 2 '),
-    write(NiveauIA2),
-    write(', premier joueur '),
-    write(Premier),
-    write('.'), nl.
+    lancer_simulation(NbParties, NiveauIA1, NiveauIA2, Premier).
