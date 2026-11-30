@@ -2,19 +2,19 @@ taille_plateau(10).
 nombre_pions_initial(20).
 
 % Les lignes sont ordonnées de haut en bas et les colonnes de gauche à droite.
-% case_claire désigne une case non jouable; case_vide, une case jouable libre.
-% Chaque joueur commence avec 20 pions sur les quatre premières ou dernières lignes.
+% Les cases jouables sont en haut a gauche sur les lignes impaires.
+% Les noirs commencent en haut, les blancs en bas et jouent le premier coup.
 plateau_initial([
-    [case_claire, pion_blanc, case_claire, pion_blanc, case_claire, pion_blanc, case_claire, pion_blanc, case_claire, pion_blanc],
-    [pion_blanc, case_claire, pion_blanc, case_claire, pion_blanc, case_claire, pion_blanc, case_claire, pion_blanc, case_claire],
-    [case_claire, pion_blanc, case_claire, pion_blanc, case_claire, pion_blanc, case_claire, pion_blanc, case_claire, pion_blanc],
-    [pion_blanc, case_claire, pion_blanc, case_claire, pion_blanc, case_claire, pion_blanc, case_claire, pion_blanc, case_claire],
-    [case_claire, case_vide, case_claire, case_vide, case_claire, case_vide, case_claire, case_vide, case_claire, case_vide],
-    [case_vide, case_claire, case_vide, case_claire, case_vide, case_claire, case_vide, case_claire, case_vide, case_claire],
+    [pion_noir, case_claire, pion_noir, case_claire, pion_noir, case_claire, pion_noir, case_claire, pion_noir, case_claire],
     [case_claire, pion_noir, case_claire, pion_noir, case_claire, pion_noir, case_claire, pion_noir, case_claire, pion_noir],
     [pion_noir, case_claire, pion_noir, case_claire, pion_noir, case_claire, pion_noir, case_claire, pion_noir, case_claire],
     [case_claire, pion_noir, case_claire, pion_noir, case_claire, pion_noir, case_claire, pion_noir, case_claire, pion_noir],
-    [pion_noir, case_claire, pion_noir, case_claire, pion_noir, case_claire, pion_noir, case_claire, pion_noir, case_claire]
+    [case_vide, case_claire, case_vide, case_claire, case_vide, case_claire, case_vide, case_claire, case_vide, case_claire],
+    [case_claire, case_vide, case_claire, case_vide, case_claire, case_vide, case_claire, case_vide, case_claire, case_vide],
+    [pion_blanc, case_claire, pion_blanc, case_claire, pion_blanc, case_claire, pion_blanc, case_claire, pion_blanc, case_claire],
+    [case_claire, pion_blanc, case_claire, pion_blanc, case_claire, pion_blanc, case_claire, pion_blanc, case_claire, pion_blanc],
+    [pion_blanc, case_claire, pion_blanc, case_claire, pion_blanc, case_claire, pion_blanc, case_claire, pion_blanc, case_claire],
+    [case_claire, pion_blanc, case_claire, pion_blanc, case_claire, pion_blanc, case_claire, pion_blanc, case_claire, pion_blanc]
 ]).
 
 afficher_plateau(Plateau) :-

@@ -45,7 +45,7 @@ verifier_lignes_jouables([Ligne|Lignes], NumeroLigne) :-
 verifier_cases_jouables([], _, _).
 verifier_cases_jouables([Case|Cases], NumeroLigne, NumeroColonne) :-
     ( member(Case, [pion_blanc, pion_noir]) ->
-        1 is (NumeroLigne + NumeroColonne) mod 2
+        0 is (NumeroLigne + NumeroColonne) mod 2
     ;
         true
     ),
