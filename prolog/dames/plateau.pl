@@ -1,12 +1,3 @@
-:- module(dames_plateau,
-    [ taille_plateau/1,
-      plateau_initial/1,
-      nombre_pions_initial/1,
-      afficher_plateau/1
-    ]).
-
-:- use_module(library(apply)).
-
 taille_plateau(10).
 nombre_pions_initial(20).
 
@@ -36,12 +27,19 @@ afficher_lignes([Ligne|Lignes], NumeroLigne) :-
     ( NumeroLigne < 10 -> write(' ') ; true ),
     write(NumeroLigne),
     write(' | '),
-    maplist(afficher_case, Ligne),
+    afficher_cases(Ligne),
     nl,
     LigneSuivante is NumeroLigne + 1,
     afficher_lignes(Lignes, LigneSuivante).
 
+afficher_cases([]).
+afficher_cases([Case|Cases]) :-
+    afficher_case(Case),
+    afficher_cases(Cases).
+
+% Tu ne peux pas jouer sur les cases claires.
 afficher_case(case_claire) :- write('- ').
+% Tu peux uniquement jouer sur les cases vides.
 afficher_case(case_vide) :- write('. ').
 afficher_case(pion_blanc) :- write('b ').
 afficher_case(pion_noir) :- write('n ').
