@@ -1,5 +1,5 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%%% ia.pl -- Moteur IA générique : NegaMax (sans élagage pour l'instant)
+%%% ia_morpion.pl -- Moteur IA générique : NegaMax (sans élagage pour l'instant)
 %%%
 %%% Utilise uniquement l'interface du jeu chargé :
 %%%   coups/2, jouer/3, fin_partie/2, evaluer/2
@@ -121,4 +121,3 @@ valeur_max( [C|Reste], Etat, Prof, Valeur ) :-
 %   sinon : faux
 terminal(Etat) :-
     fin_partie(Etat, _) ; coups(Etat, []).
-    
