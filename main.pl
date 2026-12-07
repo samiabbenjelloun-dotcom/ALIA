@@ -1,6 +1,6 @@
 :- use_module(library(readutil)).
 :- ensure_loaded(morpion).
-:- ensure_loaded(ia).
+:- ensure_loaded('ia/morpion.pl').
 
 :- initialization(main, main).
 

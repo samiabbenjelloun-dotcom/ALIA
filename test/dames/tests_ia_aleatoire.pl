@@ -1,6 +1,6 @@
 :- begin_tests(tests_ia_aleatoire).
 
-:- consult(ia_aleatoire).
+:- consult('../../ia/dames/ia_aleatoire.pl').
 
 test(choisit_un_coup_legal_au_format_des_regles) :-
     plateau_initial(Plateau),

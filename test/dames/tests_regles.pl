@@ -1,6 +1,6 @@
 :- begin_tests(tests_regles_dames).
 
-:- consult(regles).
+:- consult('../../prolog/dames/regles.pl').
 
 test(blancs_commencent_avec_neuf_coups) :-
     plateau_initial(Plateau),

@@ -1,6 +1,6 @@
 :- begin_tests(tests_partie).
 
-:- consult(partie).
+:- consult('../../prolog/dames/partie.pl').
 
 test(cinquante_demi_coups_font_un_nul_dans_la_boucle) :-
     plateau_initial(Plateau),
@@ -84,6 +84,20 @@ test(l_affichage_de_la_victoire_identifie_le_gagnant) :-
     with_output_to(string(Sortie),
                    afficher_resultat(victoire(noir), joueur, ia(random, ia))),
     once(sub_string(Sortie, _, _, _, "Vainqueur : ia")).
+
+test(ia_utilise_le_score_heuristique) :-
+    plateau_de_test([
+        piece(pion_blanc, 7, 3),
+        piece(pion_noir, 1, 1)
+    ], Plateau),
+    evaluer(Plateau, blanc, Score),
+    assertion(Score =:= 5).
+
+test(ia_choisit_un_coup_legal) :-
+    plateau_initial(Plateau),
+    coups_legaux(Plateau, blanc, CoupsLegaux),
+    meilleur_coup(Plateau, blanc, 1, Coup, _),
+    assertion(memberchk(Coup, CoupsLegaux)).
 
 historique_de_dames_sans_prise(Historique) :-
     findall(coup_joue(Joueur, coup(position(4, 4), [position(3, 3)]),

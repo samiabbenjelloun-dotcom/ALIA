@@ -1,6 +1,6 @@
 :- begin_tests(tests_dames_plateau).
 
-:- consult(regles).
+:- consult('../../prolog/dames/regles.pl').
 
 test(plateau_de_cent_cases) :-
     plateau_initial(Plateau),

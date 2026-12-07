@@ -1,7 +1,7 @@
-% Lancer avec : swipl -q -s test.pl -g run_tests -t halt
+% Lancer avec : swipl -q -s test/morpion/test_morpion.pl -g run_tests -t halt
 :- use_module(library(plunit)).
-:- ensure_loaded(morpion).
-:- ensure_loaded(ia).
+:- ensure_loaded('../../morpion.pl').
+:- ensure_loaded('../../ia/morpion.pl').
 
 % Affiche le nom et le resultat de chaque test au lieu d'un simple point.
 :- multifile user:message_hook/3.

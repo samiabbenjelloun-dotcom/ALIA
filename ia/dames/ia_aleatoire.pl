@@ -1,5 +1,5 @@
 :- use_module(library(random)).
-:- ensure_loaded(regles).
+:- ensure_loaded('../../prolog/dames/regles.pl').
 
 % Choisit aleatoirement un coup parmi ceux fournis par regles.pl.
 ia_aleatoire(Plateau, Coup, Joueur) :-
