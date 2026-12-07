@@ -33,7 +33,10 @@ lancer_partie_ia_ia(NiveauIA1, NiveauIA2, PremierJoueur) :-
 lancer_simulation(NbParties, NiveauIA1, NiveauIA2, Premier) :-
     avertir_niveau_non_aleatoire(NiveauIA1),
     avertir_niveau_non_aleatoire(NiveauIA2),
-    simuler_parties(1, NbParties, NiveauIA1, NiveauIA2, Premier).
+    simuler_parties(1, NbParties, NiveauIA1, NiveauIA2, Premier,
+                    0, 0, 0, VictoiresIA1, VictoiresIA2, MatchsNuls),
+    afficher_bilan_simulation(NbParties, NiveauIA1, NiveauIA2,
+                              VictoiresIA1, VictoiresIA2, MatchsNuls).
 
 % Affiche un avertissement si le niveau choisi n'a pas encore d'algorithme.
 avertir_niveau_non_aleatoire(random) :-
@@ -49,28 +52,37 @@ jouer_partie(ActeurBlanc, ActeurNoir, Resultat) :-
     nl,
     write('Debut de la partie.'), nl,
     % L'historique est vide au debut et sera transmis de tour en tour.
-    tour_partie(Plateau, blanc, ActeurBlanc, ActeurNoir, [], Resultat).
+    tour_partie(Plateau, blanc, ActeurBlanc, ActeurNoir, [], afficher, Resultat).
 
 % Verifie la fin avant de demander un coup. Si la partie continue, le coup
 % applique est ajoute a l'historique avant de passer au joueur suivant.
-tour_partie(Plateau, Joueur, ActeurBlanc, ActeurNoir, Historique, Resultat) :-
-    afficher_plateau(Plateau),
+tour_partie(Plateau, Joueur, ActeurBlanc, ActeurNoir,
+            Historique, ModeAffichage, Resultat) :-
+    afficher_plateau_si_demande(ModeAffichage, Plateau),
     coups_legaux(Plateau, Joueur, CoupsLegaux),
     resultat_fin_partie(Joueur, CoupsLegaux, Historique, EtatPartie),
     ( EtatPartie == continuer ->
         acteur_du_tour(Joueur, ActeurBlanc, ActeurNoir, Acteur),
-        choisir_coup(Acteur, Plateau, Joueur, CoupsLegaux, Coup),
+        choisir_coup(Acteur, Plateau, Joueur, CoupsLegaux,
+                     ModeAffichage, Coup),
         appliquer_coup(Plateau, Coup, NouveauPlateau),
         enregistrer_coup(Plateau, Coup, NouveauPlateau, Joueur,
                          Historique, NouvelHistorique),
         joueur_suivant(Joueur, JoueurSuivant),
         tour_partie(NouveauPlateau, JoueurSuivant,
-                    ActeurBlanc, ActeurNoir, NouvelHistorique, Resultat)
+                    ActeurBlanc, ActeurNoir, NouvelHistorique,
+                    ModeAffichage, Resultat)
     ;
         % Resultat n'est lie qu'a la fin; "continuer" reste un etat intermediaire.
         Resultat = EtatPartie,
-        afficher_fin_partie(Resultat, Joueur)
+        afficher_fin_partie_si_demande(ModeAffichage, Resultat, Joueur)
     ).
+
+% Affiche le plateau uniquement pour une partie interactive.
+afficher_plateau_si_demande(afficher, Plateau) :-
+    afficher_plateau(Plateau).
+afficher_plateau_si_demande(silencieux, _) :-
+    !.
 
 % Renvoie victoire(Couleur) si le joueur est bloque, match_nul(Raison) si
 % le seuil sans progression est atteint, ou continuer si la partie se poursuit.
@@ -133,14 +145,18 @@ nombre_pieces(Plateau, Nombre) :-
 acteur_du_tour(blanc, ActeurBlanc, _, ActeurBlanc).
 acteur_du_tour(noir, _, ActeurNoir, ActeurNoir).
 
-% Demande au joueur de choisir un coup legal, ou laisse l'IA choisir.
-choisir_coup(joueur, _, _, CoupsLegaux, Coup) :-
+% Demande au joueur de choisir un coup legal pendant une partie interactive.
+choisir_coup(joueur, _, _, CoupsLegaux, afficher, Coup) :-
     afficher_coups_legaux(CoupsLegaux, 1),
     lire_numero_coup(CoupsLegaux, Coup).
-choisir_coup(ia(_, _), _, _, CoupsLegaux, Coup) :-
+% Laisse l'IA choisir un coup et l'affiche pendant une partie interactive.
+choisir_coup(ia(_, _), _, _, CoupsLegaux, afficher, Coup) :-
     ia_aleatoire(CoupsLegaux, Coup),
     write('Coup de l''IA : '),
     write(Coup), nl.
+% Choisit le coup de l'IA sans affichage pendant une simulation.
+choisir_coup(ia(_, _), _, _, CoupsLegaux, silencieux, Coup) :-
+    ia_aleatoire(CoupsLegaux, Coup).
 
 % Affiche les coups legaux avec un numero pour simplifier la saisie humaine.
 afficher_coups_legaux([], _).
@@ -170,11 +186,13 @@ joueur_suivant(blanc, noir).
 joueur_suivant(noir, blanc).
 
 % Affiche la cause de la fin; un match nul n'attribue ni gagnant ni perdant.
-afficher_fin_partie(victoire(_), JoueurSansCoup) :-
+afficher_fin_partie_si_demande(afficher, victoire(_), JoueurSansCoup) :-
     write('Le joueur '), write(JoueurSansCoup),
     write(' n''a plus de coup legal.'), nl.
-afficher_fin_partie(match_nul(sans_progression), _) :-
+afficher_fin_partie_si_demande(afficher, match_nul(sans_progression), _) :-
     write('Match nul : 25 tours de chaque joueur sans mouvement de pion ni prise.'), nl.
+afficher_fin_partie_si_demande(silencieux, _, _) :-
+    !.
 
 afficher_resultat(victoire(Couleur), ActeurBlanc, ActeurNoir) :-
     acteur_du_tour(Couleur, ActeurBlanc, ActeurNoir, Vainqueur),
@@ -197,20 +215,25 @@ afficher_gagnant(Joueur) :-
     write('Partie terminee. Vainqueur : '),
     write(Joueur), write('.'), nl.
 
-% Simule les parties une par une et affiche le numero de chaque partie.
-simuler_parties(Numero, Nombre, _, _, _) :-
+% Simule toutes les parties sans afficher leur deroulement et compte les resultats.
+simuler_parties(Numero, Nombre, _, _, _, VictoiresIA1, VictoiresIA2, MatchsNuls,
+                VictoiresIA1, VictoiresIA2, MatchsNuls) :-
     Numero > Nombre,
     !.
-simuler_parties(Numero, Nombre, NiveauIA1, NiveauIA2, Premier) :-
+simuler_parties(Numero, Nombre, NiveauIA1, NiveauIA2, Premier,
+                IA1Avant, IA2Avant, NulsAvant,
+                VictoiresIA1, VictoiresIA2, MatchsNuls) :-
     premier_de_la_partie(Premier, Numero, PremierPartie),
-    nl,
-    write('=== Partie '), write(Numero), write(' ==='), nl,
-    simuler_une_partie(NiveauIA1, NiveauIA2, PremierPartie),
+    simuler_une_partie(NiveauIA1, NiveauIA2, PremierPartie, Resultat),
+    compter_resultat(Resultat, IA1Avant, IA2Avant, NulsAvant,
+                     IA1Apres, IA2Apres, NulsApres),
     NumeroSuivante is Numero + 1,
-    simuler_parties(NumeroSuivante, Nombre, NiveauIA1, NiveauIA2, Premier).
+    simuler_parties(NumeroSuivante, Nombre, NiveauIA1, NiveauIA2, Premier,
+                    IA1Apres, IA2Apres, NulsApres,
+                    VictoiresIA1, VictoiresIA2, MatchsNuls).
 
-% Joue une partie d'IA contre IA et affiche l'identite de la gagnante.
-simuler_une_partie(NiveauIA1, NiveauIA2, PremierJoueur) :-
+% Joue une partie d'IA contre IA sans afficher son deroulement.
+simuler_une_partie(NiveauIA1, NiveauIA2, PremierJoueur, Resultat) :-
     ( PremierJoueur == ia1 ->
         ActeurBlanc = ia(NiveauIA1, ia1),
         ActeurNoir = ia(NiveauIA2, ia2)
@@ -218,8 +241,45 @@ simuler_une_partie(NiveauIA1, NiveauIA2, PremierJoueur) :-
         ActeurBlanc = ia(NiveauIA2, ia2),
         ActeurNoir = ia(NiveauIA1, ia1)
     ),
-    jouer_partie(ActeurBlanc, ActeurNoir, Resultat),
-    afficher_resultat(Resultat, ActeurBlanc, ActeurNoir).
+    plateau_initial(Plateau),
+    tour_partie(Plateau, blanc, ActeurBlanc, ActeurNoir, [],
+                silencieux, ResultatCouleur),
+    resultat_ia(ResultatCouleur, ActeurBlanc, ActeurNoir, Resultat).
+
+% Convertit la couleur gagnante en identite IA, qui varie avec le premier tour.
+resultat_ia(victoire(Couleur), ActeurBlanc, ActeurNoir, victoire(NomIA)) :-
+    acteur_du_tour(Couleur, ActeurBlanc, ActeurNoir, ia(_, NomIA)).
+resultat_ia(match_nul(Raison), _, _, match_nul(Raison)).
+
+% Incremente le compteur correspondant au resultat d'une partie.
+compter_resultat(victoire(ia1), IA1Avant, IA2Avant, Nuls,
+                 IA1Apres, IA2Apres, Nuls) :-
+    incrementer_compteur(ia1, IA1Avant, IA2Avant, IA1Apres, IA2Apres).
+compter_resultat(victoire(ia2), IA1Avant, IA2Avant, Nuls,
+                 IA1Apres, IA2Apres, Nuls) :-
+    incrementer_compteur(ia2, IA1Avant, IA2Avant, IA1Apres, IA2Apres).
+compter_resultat(match_nul(_), IA1, IA2, NulsAvant,
+                 IA1, IA2, NulsApres) :-
+    NulsApres is NulsAvant + 1.
+
+% Ajoute une victoire au compteur de l'IA indiquee.
+incrementer_compteur(ia1, IA1Avant, IA2, IA1Apres, IA2) :-
+    IA1Apres is IA1Avant + 1.
+incrementer_compteur(ia2, IA1, IA2Avant, IA1, IA2Apres) :-
+    IA2Apres is IA2Avant + 1.
+
+% Affiche le tableau recapitulatif des resultats de la simulation.
+afficher_bilan_simulation(Nombre, NiveauIA1, NiveauIA2,
+                          VictoiresIA1, VictoiresIA2, MatchsNuls) :-
+    nl,
+    write('=== Bilan des parties simulees ==='), nl,
+    write('Nombre de parties : '), write(Nombre), nl,
+    write('Resultat | Nombre'), nl,
+    write('IA 1 ('), write(NiveauIA1), write(') | '),
+    write(VictoiresIA1), nl,
+    write('IA 2 ('), write(NiveauIA2), write(') | '),
+    write(VictoiresIA2), nl,
+    write('Matchs nuls | '), write(MatchsNuls), nl.
 
 % Determine quelle IA commence pour la partie Numero.
 premier_de_la_partie(ia1, _, ia1).
