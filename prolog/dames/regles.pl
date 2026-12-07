@@ -194,8 +194,14 @@ numero_case(Courant, Taille, Numero) :-
 
 % lit la case à une position telle que position(7, 3)
 case_plateau(Plateau, position(Ligne, Colonne), Case) :-
-    element_liste(Plateau, Ligne, Cases),
-    element_liste(Cases, Colonne, Case).
+    indice_case(position(Ligne, Colonne), Indice),
+    element_liste(Plateau, Indice, Case).
+
+indice_case(position(Ligne, Colonne), Indice) :-
+    numero_case(Ligne),
+    numero_case(Colonne),
+    taille_plateau(Taille),
+    Indice is (Ligne - 1) * Taille + Colonne.
 
 % descend récursivement dans une liste pour obtenir son élément numéro 1, 2, etc.
 element_liste([Tete|_], 1, Tete) :- !.
@@ -208,9 +214,8 @@ element_liste([_|Suite], Numero, Element) :-
 % Elles ne modifient pas le plateau d’origine : elles produisent une nouvelle liste.
 
 modifier_case(Plateau, position(Ligne, Colonne), Case, NouveauPlateau) :-
-    element_liste(Plateau, Ligne, Cases),
-    modifier_element(Cases, Colonne, Case, NouvellesCases),
-    modifier_element(Plateau, Ligne, NouvellesCases, NouveauPlateau).
+    indice_case(position(Ligne, Colonne), Indice),
+    modifier_element(Plateau, Indice, Case, NouveauPlateau).
 
 modifier_element([_|Suite], 1, Element, [Element|Suite]) :- !.
 modifier_element([Tete|Suite], Numero, Element, [Tete|NouvelleSuite]) :-
@@ -318,19 +323,14 @@ direction_diagonale(position(Ligne, Colonne), position(LigneArrivee, ColonneArri
     ( LigneArrivee > Ligne -> DeltaLigne = 1 ; DeltaLigne = -1 ),
     ( ColonneArrivee > Colonne -> DeltaColonne = 1 ; DeltaColonne = -1 ).
 
-% nettoyer_plateau/2 et nettoyer_cases/2 remplacent chaque marqueur piece_prise par case_vide
+% Remplace chaque marqueur piece_prise par case_vide dans le plateau plat.
 
 nettoyer_plateau([], []).
-nettoyer_plateau([Cases|Suite], [NouvellesCases|NouvelleSuite]) :-
-    nettoyer_cases(Cases, NouvellesCases),
+nettoyer_plateau([piece_prise|Suite], [case_vide|NouvelleSuite]) :-
     nettoyer_plateau(Suite, NouvelleSuite).
-
-nettoyer_cases([], []).
-nettoyer_cases([piece_prise|Suite], [case_vide|NouvelleSuite]) :-
-    nettoyer_cases(Suite, NouvelleSuite).
-nettoyer_cases([Case|Suite], [Case|NouvelleSuite]) :-
+nettoyer_plateau([Case|Suite], [Case|NouvelleSuite]) :-
     Case \== piece_prise,
-    nettoyer_cases(Suite, NouvelleSuite).
+    nettoyer_plateau(Suite, NouvelleSuite).
 
 % transforme un pion blanc arrivé ligne 1 en dame_blanche, 
 % ou un pion noir arrivé ligne 10 en dame_noire

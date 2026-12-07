@@ -104,14 +104,9 @@ plateau_avec_pieces(Pieces, Plateau) :-
     placer_pieces(Pieces, PlateauVide, Plateau).
 
 vider_plateau([], []).
-vider_plateau([Cases|Suite], [NouvellesCases|NouvelleSuite]) :-
-    vider_cases(Cases, NouvellesCases),
+vider_plateau([Case|Suite], [CaseVide|NouvelleSuite]) :-
+    vider_case(Case, CaseVide),
     vider_plateau(Suite, NouvelleSuite).
-
-vider_cases([], []).
-vider_cases([Case|Suite], [NouvelleCase|NouvellesCases]) :-
-    vider_case(Case, NouvelleCase),
-    vider_cases(Suite, NouvellesCases).
 
 vider_case(case_claire, case_claire) :- !.
 vider_case(_, case_vide).
