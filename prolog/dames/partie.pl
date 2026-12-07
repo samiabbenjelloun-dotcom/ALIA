@@ -1,6 +1,8 @@
 % Charge les regles partagees par le moteur de partie et l'IA.
 :- consult('regles.pl').
 :- consult('ia_aleatoire.pl').
+:- consult('ia.pl').
+
 
 % Lance une partie entre un joueur humain et une IA.
 lancer_partie_joueur_ia(NiveauIA, PremierJoueur) :-
@@ -42,9 +44,13 @@ lancer_simulation(NbParties, NiveauIA1, NiveauIA2, Premier) :-
 avertir_niveau_non_aleatoire(random) :-
     !.
 avertir_niveau_non_aleatoire(Niveau) :-
+    profondeur_niveau(Niveau, _),
+    !.
+avertir_niveau_non_aleatoire(Niveau) :-
     write('Attention : le niveau '),
     write(Niveau),
     write(' n''est pas encore implemente ; l''IA jouera aleatoirement.'), nl.
+
 
 % Initialise une partie et commence par les blancs.
 jouer_partie(ActeurBlanc, ActeurNoir, Resultat) :-
@@ -144,6 +150,24 @@ nombre_pieces(Plateau, Nombre) :-
 acteur_du_tour(blanc, ActeurBlanc, _, ActeurBlanc).
 acteur_du_tour(noir, _, ActeurNoir, ActeurNoir).
 
+% Profondeur de recherche associee a chaque niveau d'IA.
+profondeur_niveau(facile, 1).
+profondeur_niveau(moyenne, 2).
+profondeur_niveau(difficile, 4).
+
+% IA NegaMax, partie interactive : choisit et affiche le coup.
+choisir_coup(ia(Niveau, _), Plateau, Joueur, _, afficher, Coup) :-
+    profondeur_niveau(Niveau, Prof),
+    !,
+    meilleur_coup(Plateau, Joueur, Prof, Coup, _),
+    write('Coup de l''IA : '),
+    write(Coup), nl.
+% IA NegaMax, simulation : choisit sans afficher.
+choisir_coup(ia(Niveau, _), Plateau, Joueur, _, silencieux, Coup) :-
+    profondeur_niveau(Niveau, Prof),
+    !,
+    meilleur_coup(Plateau, Joueur, Prof, Coup, _).
+
 % Demande au joueur de choisir un coup legal pendant une partie interactive.
 choisir_coup(joueur, _, _, CoupsLegaux, afficher, Coup) :-
     afficher_coups_legaux(CoupsLegaux, 1),
@@ -163,6 +187,7 @@ afficher_coups_legaux([Coup|Coups], Numero) :-
     write(Numero), write('. '), write(Coup), nl,
     NumeroSuivant is Numero + 1,
     afficher_coups_legaux(Coups, NumeroSuivant).
+
 
 % Lit un numero de coup valide et recommence si la saisie est invalide.
 lire_numero_coup(Coups, Coup) :-
