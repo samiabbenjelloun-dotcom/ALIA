@@ -1,7 +1,7 @@
 % Charge les regles partagees par le moteur de partie et l'IA.
 :- consult('regles.pl').
-:- consult('ia_aleatoire.pl').
-:- consult('ia.pl').
+:- consult('../../ia/dames/ia_aleatoire.pl').
+:- consult('../../ia/dames/ia.pl').
 
 
 % Lance une partie entre un joueur humain et une IA.

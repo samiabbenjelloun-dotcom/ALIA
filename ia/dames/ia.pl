@@ -17,25 +17,19 @@
 
 % infini(-Valeur)
 % Borne utilisée à la place de l'infini : plus grande que tout score possible.
-infini(1000).
+infini(100000).
 
 % perdu(-Valeur)
 % Score d'une position où le joueur qui doit jouer n'a plus aucun coup
 % (défaite aux dames). Très négatif, mais strictement supérieur à -infini
 % pour rester à l'intérieur de la fenêtre Alpha-Beta.
-perdu(-900).
+perdu(-50000).
 
 % ---------------------------------------------------------------------------------
 
 :- ensure_loaded('../../prolog/dames/regles.pl').
 :- ensure_loaded(heuristique).
 
-
-
-% infini(-Valeur)
-% Borne utilisée à la place de l'infini : plus grande que tout score possible
-% (les victoires valent 100 au morpion).
-infini(100000).
 
 
 % meilleur_coup(+Plateau, +Couleur, +Prof, -Coup, -Valeur)
@@ -149,7 +143,6 @@ negamax(Plateau, Couleur, Prof, Alpha, Beta, Valeur) :-
         )
     ).
 
-
 % valeur_max_ab(+Coups, +Plateau, +Adverse, +Prof, +Alpha, +Beta, -Valeur)
 % Maximum de -negamax(Fils, Adverse, Prof, -Beta, -Alpha) sur les coups,
 % en s'arrêtant dès qu'une coupure Alpha-Beta est possible.
@@ -181,34 +174,3 @@ valeur_max_ab([C|Reste], Plateau, Adverse, Prof,
                       Alpha1, Beta, V2),
         Valeur is max(V, V2)
     ).
-
-
-% ------------------------------ heuristique --------------------------------------
-
-% compter(+Cases, +Couleur, -N)
-% N est le nombre de pièces (pions et dames) de Couleur dans la liste Cases.
-
-% Cas de base
-compter([], _, 0).
-
-% La case contient une pièce de Couleur : on compte 1
-compter([H|T], Couleur, N) :-
-    couleur_piece(H, Couleur),
-    compter(T, Couleur, N0),
-    N is N0 + 1.
-
-% La case ne contient pas de pièce de Couleur (adverse, vide ou claire)
-compter([H|T], Couleur, N) :-
-    \+ couleur_piece(H, Couleur),
-    compter(T, Couleur, N).
-
-
-% evaluer(+Plateau, +Couleur, -Score)
-% Heuristique matérielle simple : (mes pièces) - (pièces adverses),
-% du point de vue de Couleur, le joueur qui doit jouer.
-evaluer(Plateau, Couleur, Score) :-
-    flatten(Plateau, Cases),                  % sans effet si le plateau est déjà plat
-    couleur_adverse(Couleur, Adverse),
-    compter(Cases, Couleur, NMoi),
-    compter(Cases, Adverse, NAdv),
-    Score is NMoi - NAdv.
