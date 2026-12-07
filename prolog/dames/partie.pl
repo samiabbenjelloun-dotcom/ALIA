@@ -35,14 +35,11 @@ lancer_partie_ia_ia(NiveauIA1, NiveauIA2, PremierJoueur) :-
 lancer_simulation(NbParties, NiveauIA1, NiveauIA2, Premier) :-
     avertir_niveau_non_aleatoire(NiveauIA1),
     avertir_niveau_non_aleatoire(NiveauIA2),
-    simuler_parties(1, NbParties, NiveauIA1, NiveauIA2, Premier,
-                    0, 0, 0, VictoiresIA1, VictoiresIA2, MatchsNuls),
-    afficher_bilan_simulation(NbParties, NiveauIA1, NiveauIA2,
-                              VictoiresIA1, VictoiresIA2, MatchsNuls).
+    simuler_parties(1, NbParties, NiveauIA1, NiveauIA2, Premier,0, 0, 0, VictoiresIA1, VictoiresIA2, MatchsNuls),
+    afficher_bilan_simulation(NbParties, NiveauIA1, NiveauIA2,VictoiresIA1, VictoiresIA2, MatchsNuls).
 
 % Affiche un avertissement si le niveau choisi n'a pas encore d'algorithme.
-avertir_niveau_non_aleatoire(random) :-
-    !.
+avertir_niveau_non_aleatoire(random) :- !.
 avertir_niveau_non_aleatoire(Niveau) :-
     profondeur_niveau(Niveau, _),
     !.
@@ -153,7 +150,7 @@ acteur_du_tour(noir, _, ActeurNoir, ActeurNoir).
 % Profondeur de recherche associee a chaque niveau d'IA.
 profondeur_niveau(facile, 1).
 profondeur_niveau(moyenne, 2).
-profondeur_niveau(difficile, 3).
+profondeur_niveau(difficile, 5).
 
 % IA NegaMax, partie interactive : choisit et affiche le coup.
 choisir_coup(ia(Niveau, _), Plateau, Joueur, _, afficher, Coup) :-
