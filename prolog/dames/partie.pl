@@ -101,7 +101,7 @@ vingt_cinq_tours_sans_progression(Historique) :-
     length(CinquanteDerniersCoups, 50),
     append(CinquanteDerniersCoups, _, Historique),
     maplist(coup_sans_progression, CinquanteDerniersCoups),
-    % L'alternance des tours garantit normalement la repartition; on la verifie.
+    % On verifie 25 coups par couleur; l'alternance est assuree par la boucle.
     findall(Joueur,
             member(coup_joue(Joueur, _, dame_sans_prise), CinquanteDerniersCoups),
             Joueurs),
