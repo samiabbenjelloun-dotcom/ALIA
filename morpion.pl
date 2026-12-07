@@ -79,6 +79,7 @@ jouer(etat(Plateau, J), N, etat(Plateau2, J2)) :-
     adversaire(J, J2).
 
 % fin_partie(+Etat, -Resultat) : echoue si la partie continue
+
 fin_partie(etat(Plateau, _), gagne(J)) :-
     gagnant(Plateau, J), !.
 fin_partie(etat(Plateau, _), nulle) :-
@@ -86,7 +87,8 @@ fin_partie(etat(Plateau, _), nulle) :-
 
 % evaluer(+Etat, -Score) : score du point de vue du joueur QUI DOIT JOUER
 %   victoire : +100, defaite : -100
-%   sinon : (lignes encore possibles pour moi) - (lignes possibles pour l'adversaire)
+%   sinon : (lignes encore possibles pour moi) - (lignes possibles pour l'adversaire
+
 evaluer(etat(Plateau, J), 100) :-
     gagnant(Plateau, J), !.
 evaluer(etat(Plateau, J), -100) :-
