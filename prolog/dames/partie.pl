@@ -153,7 +153,7 @@ acteur_du_tour(noir, _, ActeurNoir, ActeurNoir).
 % Profondeur de recherche associee a chaque niveau d'IA.
 profondeur_niveau(facile, 1).
 profondeur_niveau(moyenne, 2).
-profondeur_niveau(difficile, 4).
+profondeur_niveau(difficile, 3).
 
 % IA NegaMax, partie interactive : choisit et affiche le coup.
 choisir_coup(ia(Niveau, _), Plateau, Joueur, _, afficher, Coup) :-

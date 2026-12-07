@@ -1,127 +1,179 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%%% ia.pl -- Moteur IA générique : NegaMax (sans élagage pour l'instant)
+%%% ia.pl -- Moteur IA générique : NegaMax avec élagage Alpha-Beta
 %%%
-%%% Utilise uniquement l'interface du jeu chargé :
-%%%   coups_legaux/3, appliquer_coup/3, couleur_adverse/2, evaluer/3
-%%% evaluer/3 doit donner le score du point de vue du joueur QUI DOIT JOUER.
+%%% Utilise uniquement l'interface du jeu chargé (regles.pl) :
+%%%   coups_legaux/3, appliquer_coup/3, couleur_adverse/2, couleur_piece/2
+%%% Tous les scores sont donnés du point de vue du joueur QUI DOIT JOUER.
+%%%
+%%% Principe de l'élagage Alpha-Beta :
+%%%   Alpha : meilleur score déjà garanti pour le joueur qui doit jouer
+%%%   Beta  : score au-delà duquel l'adversaire évitera cette position
+%%%   Dès que Alpha >= Beta, les coups restants ne peuvent plus changer
+%%%   la décision : on arrête de les examiner (coupure).
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-
-
-
-
-
 
 
 % --------------------------------- util -----------------------------------------
 
+% infini(-Valeur)
+% Borne utilisée à la place de l'infini : plus grande que tout score possible.
+infini(1000).
 
-
+% perdu(-Valeur)
+% Score d'une position où le joueur qui doit jouer n'a plus aucun coup
+% (défaite aux dames). Très négatif, mais strictement supérieur à -infini
+% pour rester à l'intérieur de la fenêtre Alpha-Beta.
+perdu(-900).
 
 % ---------------------------------------------------------------------------------
 
 
-
-
-% infini(-Valeur)
-% Borne utilisée à la place de l'infini : plus grande que tout score possible
-% (les victoires valent 100 au morpion).
-infini(1000).
-
-
 % meilleur_coup(+Plateau, +Couleur, +Prof, -Coup, -Valeur)
 % Point d'entrée de l'IA (appelé par la boucle de jeu).
-% Renvoie le meilleur coup pour le joueur Couleur dans Plateau,
-% en cherchant jusqu'à la profondeur Prof, ainsi que sa valeur.
+% Renvoie le meilleur coup pour Couleur dans Plateau, en cherchant
+% jusqu'à la profondeur Prof, ainsi que sa valeur.
 %
 % Pseudo-code :
-%   Coups <- liste des coups légaux de Couleur dans Plateau
-%   pour chaque Coup de Coups :
-%       Fils   <- Plateau après avoir joué Coup
-%       Valeur <- -negamax(Fils, Adverse, Prof - 1)
-%   renvoyer le Coup qui a la plus grande Valeur
-
+%   Alpha <- -infini, Beta <- +infini
+%   Coups <- liste des coups légaux de Couleur
+%   parcourir Coups avec meilleur_coup_ab (garde le coup de plus grande valeur)
 
 meilleur_coup(Plateau, Couleur, Prof, Coup, Valeur) :-
-    coups_legaux(Plateau, Couleur, L),    % tous les coups possibles
-    couleur_adverse(Couleur, Adverse),    % changement de joueur : après le coup, c'est à l'adversaire
+    coups_legaux(Plateau, Couleur, L),        % tous les coups possibles
+    couleur_adverse(Couleur, Adverse),        % changement de joueur : les fils sont à l'adversaire
+    infini(I),
+    Alpha is -I,                              % fenêtre initiale : ]-infini, +infini[
+    Beta is I,
     Prof1 is Prof - 1,
-    findall(-(V,X),                          % on garde des paires Valeur-Coup
-            ( member(X, L),
-              appliquer_coup(Plateau, X, Fils),   % plateau après le coup X
-              negamax(Fils, Adverse, Prof1, VFils),
-              V is -VFils ),              % on inverse : point de vue du joueur courant
-            Paires),
-    max_member(Valeur-Coup, Paires).      % la paire avec la plus grande valeur
+    meilleur_coup_ab(L, Plateau, Adverse, Prof1,
+                     Alpha, Beta, Coup, Valeur).
 
 
+% meilleur_coup_ab(+Coups, +Plateau, +Adverse, +Prof,
+%                  +Alpha, +Beta, -MeilleurCoup, -MeilleureValeur)
+% Examine le premier coup : il devient le meilleur coup provisoire,
+% puis meilleur_coup_ab_suite examine les coups restants.
+% (Pas de clause pour la liste vide : sans coup légal, on échoue.)
+
+meilleur_coup_ab([C|Reste], Plateau, Adverse, Prof,
+                 Alpha, Beta, MeilleurCoup, MeilleureValeur) :-
+    appliquer_coup(Plateau, C, Fils),         % plateau après le coup C
+    NegBeta is -Beta,                         % bornes inversées ET échangées :
+    NegAlpha is -Alpha,                       % le fils est vu par l'adversaire
+    negamax(Fils, Adverse, Prof, NegBeta, NegAlpha, V0),
+    V is -V0,                                 % on revient au point de vue du joueur courant
+    Alpha1 is max(Alpha, V),
+    meilleur_coup_ab_suite(Reste, Plateau, Adverse, Prof,
+                           Alpha1, Beta, C, V,
+                           MeilleurCoup, MeilleureValeur).
 
 
-% negamax(+Plateau, +Couleur, +Prof, -Valeur)
-% Valeur de la position Plateau, du point de vue du joueur Couleur (qui doit jouer),
-% en cherchant jusqu'à la profondeur Prof.
+% meilleur_coup_ab_suite(+Coups, +Plateau, +Adverse, +Prof, +Alpha, +Beta,
+%                        +CoupProvisoire, +ValeurProvisoire,
+%                        -MeilleurCoup, -MeilleureValeur)
+% Parcourt les coups restants en gardant le meilleur coup trouvé jusqu'ici.
 %
 % Pseudo-code :
-%   si Prof = 0 ou Plateau est terminal :
+%   si Alpha >= Beta : coupure, renvoyer le meilleur provisoire
+%   si plus de coups  : renvoyer le meilleur provisoire
+%   sinon :
+%       V <- -negamax(Fils, Adverse, Prof, -Beta, -Alpha)
+%       si V > ValeurProvisoire : le coup devient le meilleur provisoire
+%       Alpha <- max(Alpha, V), continuer avec les coups restants
+
+% Coupure Alpha-Beta : les coups restants sont inutiles
+meilleur_coup_ab_suite(_, _, _, _, Alpha, Beta,
+                       Coup, V, Coup, V) :-
+    Alpha >= Beta, !.
+
+% Tous les coups ont été examinés
+meilleur_coup_ab_suite([], _, _, _, _, _,
+                       Coup, V, Coup, V) :- !.
+
+% Examiner le coup suivant
+meilleur_coup_ab_suite([C|Reste], Plateau, Adverse, Prof,
+                       Alpha, Beta, Coup0, V0,
+                       MeilleurCoup, MeilleureValeur) :-
+    appliquer_coup(Plateau, C, Fils),
+    NegBeta is -Beta,
+    NegAlpha is -Alpha,
+    negamax(Fils, Adverse, Prof, NegBeta, NegAlpha, VFils),
+    V is -VFils,
+    (   V > V0                                % strictement meilleur : on garde le nouveau coup
+    ->  Coup1 = C,                            % (en cas d'égalité, le premier coup est conservé)
+        V1 = V
+    ;   Coup1 = Coup0,
+        V1 = V0
+    ),
+    Alpha1 is max(Alpha, V),
+    meilleur_coup_ab_suite(Reste, Plateau, Adverse, Prof,
+                           Alpha1, Beta, Coup1, V1,
+                           MeilleurCoup, MeilleureValeur).
+
+
+% negamax(+Plateau, +Couleur, +Prof, +Alpha, +Beta, -Valeur)
+% Valeur de la position du point de vue de Couleur (le joueur qui doit jouer),
+% en cherchant jusqu'à la profondeur Prof dans la fenêtre [Alpha, Beta].
+%
+% Pseudo-code :
+%   si Prof <= 0 :
 %       Valeur <- evaluer(Plateau, Couleur)
 %   sinon :
-%       Coups  <- liste des coups légaux de Couleur dans Plateau
-%       Valeur <- valeur_max(Coups, Plateau, Couleur, Prof - 1)
+%       Coups <- liste des coups légaux de Couleur
+%       si Coups est vide : Valeur <- perdu (le joueur est bloqué)
+%       sinon : Valeur <- valeur_max_ab(Coups, ...)
+%
+% La profondeur est testée AVANT de calculer les coups : aux feuilles
+% (les positions les plus nombreuses), on évite un appel coûteux à coups_legaux.
 
-negamax(Plateau, Couleur, Prof, Valeur) :-
-    (   ( Prof = 0 ; terminal(Plateau, Couleur) )
+negamax(Plateau, Couleur, Prof, Alpha, Beta, Valeur) :-
+    (   Prof =< 0
     ->  evaluer(Plateau, Couleur, Valeur)
-    ;   Prof1 is Prof - 1,
-        coups_legaux(Plateau, Couleur, Coups),
-        valeur_max(Coups, Plateau, Couleur, Prof1, Valeur)
+    ;   coups_legaux(Plateau, Couleur, Coups),    % calculés une seule fois par noeud
+        (   Coups == []
+        ->  perdu(Valeur)                         % plus aucun coup : défaite
+        ;   Prof1 is Prof - 1,
+            couleur_adverse(Couleur, Adverse),    % changement de joueur
+            valeur_max_ab(Coups, Plateau, Adverse, Prof1,
+                          Alpha, Beta, Valeur)
+        )
     ).
 
 
-
-% valeur_max(+Coups, +Plateau, +Couleur, +Prof, -Valeur)
-% Parcourt la liste Coups et renvoie le maximum de -negamax(Fils, Adverse, Prof)
-% pour tous les fils de Plateau.
+% valeur_max_ab(+Coups, +Plateau, +Adverse, +Prof, +Alpha, +Beta, -Valeur)
+% Maximum de -negamax(Fils, Adverse, Prof, -Beta, -Alpha) sur les coups,
+% en s'arrêtant dès qu'une coupure Alpha-Beta est possible.
 %
 % Pseudo-code :
-%   Meilleur <- -infini
-%   pour chaque Coup de Coups :
-%       Fils     <- Plateau après avoir joué Coup
-%       V        <- -negamax(Fils, Adverse, Prof)
-%       Meilleur <- max(Meilleur, V)
-%   Valeur <- Meilleur
-%
-% En Prolog, par récursion sur la liste :
-%   liste vide       -> Valeur = -infini
-%   liste [C | Reste] -> V1 = -negamax(fils de C), V2 = valeur_max(Reste),
-%                        Valeur = max(V1, V2)
+%   liste vide        -> Valeur = -infini
+%   liste [C | Reste] -> V = -negamax(fils de C, -Beta, -Alpha)
+%                        Alpha1 = max(Alpha, V)
+%                        si Alpha1 >= Beta : coupure, Valeur = V
+%                        sinon : Valeur = max(V, valeur_max_ab(Reste, Alpha1))
 
-
-
-%Cas de base
-valeur_max([], _, _, _, Valeur) :-
-    infini(I),                    % initialiser I = 1000.#
+% Cas de base
+valeur_max_ab([], _, _, _, _, _, Valeur) :-
+    infini(I),
     Valeur is -I.
 
-%Cas recursive
-valeur_max( [C|Reste], Plateau, Couleur, Prof, Valeur ) :-
+% Cas récursif
+valeur_max_ab([C|Reste], Plateau, Adverse, Prof,
+              Alpha, Beta, Valeur) :-
     appliquer_coup(Plateau, C, Fils),
-    couleur_adverse(Couleur, Adverse),    % changement de joueur : le fils est évalué pour l'adversaire
-    negamax(Fils, Adverse, Prof, V0),
-    V1 is -V0,
-    valeur_max(Reste, Plateau, Couleur, Prof, V2),
-    Valeur is max(V1,V2).
+    NegBeta is -Beta,
+    NegAlpha is -Alpha,
+    negamax(Fils, Adverse, Prof, NegBeta, NegAlpha, V0),
+    V is -V0,
+    Alpha1 is max(Alpha, V),
+    (   Alpha1 >= Beta
+    ->  Valeur = V                            % coupure : les coups restants sont ignorés
+    ;   valeur_max_ab(Reste, Plateau, Adverse, Prof,
+                      Alpha1, Beta, V2),
+        Valeur is max(V, V2)
+    ).
 
 
-
-% terminal(+Plateau, +Couleur)
-% Vrai si la partie est finie dans Plateau :
-% le joueur Couleur n'a plus aucun coup légal (défaite aux dames).
-%
-% Pseudo-code :
-%   si coups_legaux(Plateau, Couleur, []) : vrai
-%   sinon : faux
-terminal(Plateau, Couleur) :- coups_legaux(Plateau, Couleur, []).
-
-
+% ------------------------------ heuristique --------------------------------------
 
 % compter(+Cases, +Couleur, -N)
 % N est le nombre de pièces (pions et dames) de Couleur dans la liste Cases.
@@ -135,17 +187,17 @@ compter([H|T], Couleur, N) :-
     compter(T, Couleur, N0),
     N is N0 + 1.
 
-% La case ne contient pas de pièce de Couleur (adverse, vide ou claire) : on ne compte pas
+% La case ne contient pas de pièce de Couleur (adverse, vide ou claire)
 compter([H|T], Couleur, N) :-
     \+ couleur_piece(H, Couleur),
     compter(T, Couleur, N).
 
 
 % evaluer(+Plateau, +Couleur, -Score)
-% Heuristique simple : (mes pièces) - (pièces adverses),
+% Heuristique matérielle simple : (mes pièces) - (pièces adverses),
 % du point de vue de Couleur, le joueur qui doit jouer.
 evaluer(Plateau, Couleur, Score) :-
-    flatten(Plateau, Cases),              % liste de listes -> liste simple (sans effet si déjà plate)
+    flatten(Plateau, Cases),                  % sans effet si le plateau est déjà plat
     couleur_adverse(Couleur, Adverse),
     compter(Cases, Couleur, NMoi),
     compter(Cases, Adverse, NAdv),
