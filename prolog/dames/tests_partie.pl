@@ -7,7 +7,7 @@ test(cinquante_demi_coups_font_un_nul_dans_la_boucle) :-
     historique_de_dames_sans_prise(Historique),
     with_output_to(string(Sortie),
                    once(tour_partie(Plateau, blanc, inutilise, inutilise,
-                                    Historique, Resultat))),
+                                    Historique, afficher, Resultat))),
     Resultat == match_nul(sans_progression),
     once(sub_string(Sortie, _, _, _, "Match nul : 25 tours")).
 
@@ -69,7 +69,7 @@ test(un_joueur_sans_coup_est_declare_perdant) :-
         coups_legaux(Plateau, blanc, []),
         with_output_to(string(Sortie),
                        tour_partie(Plateau, blanc, inutilise, inutilise,
-                                   [], Resultat)),
+                                   [], afficher, Resultat)),
         Resultat == victoire(noir),
         sub_string(Sortie, _, _, _, "Le joueur blanc n'a plus de coup legal")
     )).
