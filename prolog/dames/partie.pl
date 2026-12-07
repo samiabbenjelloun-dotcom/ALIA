@@ -133,8 +133,7 @@ enregistrer_coup(Plateau, Coup, NouveauPlateau, Joueur,
 % y compris lorsqu'une dame capture sur une seule etape de parcours.
 nombre_pieces(Plateau, Nombre) :-
     findall(Piece,
-            ( member(Rangee, Plateau),
-              member(Piece, Rangee),
+            ( member(Piece, Plateau),
               memberchk(Piece, [pion_blanc, pion_noir,
                                 dame_blanche, dame_noire])
             ),
