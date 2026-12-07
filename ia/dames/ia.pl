@@ -19,13 +19,15 @@
 
 % ---------------------------------------------------------------------------------
 
+:- ensure_loaded('../../prolog/dames/regles.pl').
+:- ensure_loaded(heuristique).
 
 
 
 % infini(-Valeur)
 % Borne utilisée à la place de l'infini : plus grande que tout score possible
 % (les victoires valent 100 au morpion).
-infini(1000).
+infini(100000).
 
 
 % meilleur_coup(+Plateau, +Couleur, +Prof, -Coup, -Valeur)
@@ -121,12 +123,12 @@ valeur_max( [C|Reste], Plateau, Couleur, Prof, Valeur ) :-
 %   sinon : faux
 terminal(Plateau, Couleur) :- coups_legaux(Plateau, Couleur, []).
 
-evaluer([], _, 0).
+% evaluer([], _, 0).
 
-evaluer([Couleur|T], Couleur, N) :-
-    evaluer(T, Couleur, N0),
-    N is N0 + 1.
+% evaluer([Couleur|T], Couleur, N) :-
+%     evaluer(T, Couleur, N0),
+%     N is N0 + 1.
 
-evaluer([H|T], Couleur, N) :-
-    H \= Couleur,
-    evaluer(T, Couleur, N).
+% evaluer([H|T], Couleur, N) :-
+%     H \= Couleur,
+%     evaluer(T, Couleur, N).
