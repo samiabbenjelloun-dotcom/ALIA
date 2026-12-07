@@ -12,9 +12,8 @@ lancer_partie_joueur_ia(NiveauIA, PremierJoueur) :-
         ActeurBlanc = ia(NiveauIA, ia),
         ActeurNoir = joueur
     ),
-    jouer_partie(ActeurBlanc, ActeurNoir, Gagnant),
-    acteur_du_tour(Gagnant, ActeurBlanc, ActeurNoir, Vainqueur),
-    afficher_gagnant(Vainqueur).
+    jouer_partie(ActeurBlanc, ActeurNoir, Resultat),
+    afficher_resultat(Resultat, ActeurBlanc, ActeurNoir).
 
 % Lance une partie entre deux IA, en affectant les couleurs selon le premier.
 lancer_partie_ia_ia(NiveauIA1, NiveauIA2, PremierJoueur) :-
@@ -27,9 +26,8 @@ lancer_partie_ia_ia(NiveauIA1, NiveauIA2, PremierJoueur) :-
         ActeurBlanc = ia(NiveauIA2, ia2),
         ActeurNoir = ia(NiveauIA1, ia1)
     ),
-    jouer_partie(ActeurBlanc, ActeurNoir, Gagnant),
-    acteur_du_tour(Gagnant, ActeurBlanc, ActeurNoir, Vainqueur),
-    afficher_gagnant(Vainqueur).
+    jouer_partie(ActeurBlanc, ActeurNoir, Resultat),
+    afficher_resultat(Resultat, ActeurBlanc, ActeurNoir).
 
 % Simule NbParties, en alternant le premier joueur si Premier vaut alternance.
 lancer_simulation(NbParties, NiveauIA1, NiveauIA2, Premier) :-
@@ -46,28 +44,90 @@ avertir_niveau_non_aleatoire(Niveau) :-
     write(' n''est pas encore implemente ; l''IA jouera aleatoirement.'), nl.
 
 % Initialise une partie et commence par les blancs.
-jouer_partie(ActeurBlanc, ActeurNoir, Gagnant) :-
+jouer_partie(ActeurBlanc, ActeurNoir, Resultat) :-
     plateau_initial(Plateau),
     nl,
     write('Debut de la partie.'), nl,
-    tour_partie(Plateau, blanc, ActeurBlanc, ActeurNoir, Gagnant).
+    % L'historique est vide au debut et sera transmis de tour en tour.
+    tour_partie(Plateau, blanc, ActeurBlanc, ActeurNoir, [], Resultat).
 
-% Affiche le plateau, joue un coup et passe au joueur suivant.
-% Si le joueur courant n'a aucun coup legal, son adversaire gagne.
-tour_partie(Plateau, Joueur, ActeurBlanc, ActeurNoir, Gagnant) :-
+% Verifie la fin avant de demander un coup. Si la partie continue, le coup
+% applique est ajoute a l'historique avant de passer au joueur suivant.
+tour_partie(Plateau, Joueur, ActeurBlanc, ActeurNoir, Historique, Resultat) :-
     afficher_plateau(Plateau),
     coups_legaux(Plateau, Joueur, CoupsLegaux),
-    ( CoupsLegaux = [] ->
-        joueur_suivant(Joueur, Gagnant),
-        afficher_fin_partie(Joueur)
-    ;
+    resultat_fin_partie(Joueur, CoupsLegaux, Historique, EtatPartie),
+    ( EtatPartie == continuer ->
         acteur_du_tour(Joueur, ActeurBlanc, ActeurNoir, Acteur),
         choisir_coup(Acteur, Plateau, Joueur, CoupsLegaux, Coup),
         appliquer_coup(Plateau, Coup, NouveauPlateau),
+        enregistrer_coup(Plateau, Coup, NouveauPlateau, Joueur,
+                         Historique, NouvelHistorique),
         joueur_suivant(Joueur, JoueurSuivant),
         tour_partie(NouveauPlateau, JoueurSuivant,
-                    ActeurBlanc, ActeurNoir, Gagnant)
+                    ActeurBlanc, ActeurNoir, NouvelHistorique, Resultat)
+    ;
+        % Resultat n'est lie qu'a la fin; "continuer" reste un etat intermediaire.
+        Resultat = EtatPartie,
+        afficher_fin_partie(Resultat, Joueur)
     ).
+
+% Renvoie victoire(Couleur) si le joueur est bloque, match_nul(Raison) si
+% le seuil sans progression est atteint, ou continuer si la partie se poursuit.
+resultat_fin_partie(Joueur, CoupsLegaux, Historique, Resultat) :-
+    (   CoupsLegaux == []
+    ->  joueur_suivant(Joueur, Gagnant),
+        Resultat = victoire(Gagnant)
+    ;   vingt_cinq_tours_sans_progression(Historique)
+    ->  Resultat = match_nul(sans_progression)
+    ;   Resultat = continuer
+    ).
+
+% Chaque tour de jeu ajoute un demi-coup a l'historique. La regle de 25 tours
+% par joueur exige donc 50 demi-coups consecutifs sans progression.
+vingt_cinq_tours_sans_progression(Historique) :-
+    length(CinquanteDerniersCoups, 50),
+    append(CinquanteDerniersCoups, _, Historique),
+    maplist(coup_sans_progression, CinquanteDerniersCoups),
+    % L'alternance des tours garantit normalement la repartition; on la verifie.
+    findall(Joueur,
+            member(coup_joue(Joueur, _, dame_sans_prise), CinquanteDerniersCoups),
+            Joueurs),
+    include(==(blanc), Joueurs, ToursBlancs),
+    include(==(noir), Joueurs, ToursNoirs),
+    length(ToursBlancs, 25),
+    length(ToursNoirs, 25).
+
+% Seuls les deplacements de dames sans prise comptent dans la serie.
+coup_sans_progression(coup_joue(_, _, dame_sans_prise)).
+
+% Ajoute le coup en tete de l'historique, du plus recent au plus ancien.
+% Un coup de pion ou une prise est marque pour interrompre la serie de dames.
+enregistrer_coup(Plateau, Coup, NouveauPlateau, Joueur,
+                 Historique, [coup_joue(Joueur, Coup, Type)|Historique]) :-
+    Coup = coup(position(Ligne, Colonne), _),
+    case_plateau(Plateau, position(Ligne, Colonne), Piece),
+    (   pion(Piece)
+    ->  Type = pion_bouge
+    ;   nombre_pieces(Plateau, Avant),
+        nombre_pieces(NouveauPlateau, Apres),
+        (   Avant =:= Apres
+        ->  Type = dame_sans_prise
+        ;   Type = prise
+        )
+    ).
+
+% Compte toutes les pieces avant ou apres un coup. Une baisse indique une prise,
+% y compris lorsqu'une dame capture sur une seule etape de parcours.
+nombre_pieces(Plateau, Nombre) :-
+    findall(Piece,
+            ( member(Rangee, Plateau),
+              member(Piece, Rangee),
+              memberchk(Piece, [pion_blanc, pion_noir,
+                                dame_blanche, dame_noire])
+            ),
+            Pieces),
+    length(Pieces, Nombre).
 
 % Associe la couleur du tour a l'acteur configure pour cette couleur.
 acteur_du_tour(blanc, ActeurBlanc, _, ActeurBlanc).
@@ -109,10 +169,18 @@ lire_numero_coup(Coups, Coup) :-
 joueur_suivant(blanc, noir).
 joueur_suivant(noir, blanc).
 
-% Indique quel joueur n'a plus de coup legal.
-afficher_fin_partie(JoueurSansCoup) :-
+% Affiche la cause de la fin; un match nul n'attribue ni gagnant ni perdant.
+afficher_fin_partie(victoire(_), JoueurSansCoup) :-
     write('Le joueur '), write(JoueurSansCoup),
     write(' n''a plus de coup legal.'), nl.
+afficher_fin_partie(match_nul(sans_progression), _) :-
+    write('Match nul : 25 tours de chaque joueur sans mouvement de pion ni prise.'), nl.
+
+afficher_resultat(victoire(Couleur), ActeurBlanc, ActeurNoir) :-
+    acteur_du_tour(Couleur, ActeurBlanc, ActeurNoir, Vainqueur),
+    afficher_gagnant(Vainqueur).
+afficher_resultat(match_nul(_), _, _) :-
+    write('Partie terminee sur un match nul.'), nl.
 
 % Affiche le nom et le niveau de l'IA victorieuse.
 afficher_gagnant(ia(Niveau, NomIA)) :-
@@ -150,9 +218,8 @@ simuler_une_partie(NiveauIA1, NiveauIA2, PremierJoueur) :-
         ActeurBlanc = ia(NiveauIA2, ia2),
         ActeurNoir = ia(NiveauIA1, ia1)
     ),
-    jouer_partie(ActeurBlanc, ActeurNoir, Gagnant),
-    acteur_du_tour(Gagnant, ActeurBlanc, ActeurNoir, Vainqueur),
-    afficher_gagnant(Vainqueur).
+    jouer_partie(ActeurBlanc, ActeurNoir, Resultat),
+    afficher_resultat(Resultat, ActeurBlanc, ActeurNoir).
 
 % Determine quelle IA commence pour la partie Numero.
 premier_de_la_partie(ia1, _, ia1).

@@ -26,15 +26,10 @@ plateau_sans_pieces(Plateau) :-
     vider_plateau(PlateauInitial, Plateau).
 
 vider_plateau([], []).
-vider_plateau([Rangee|Rangees], [RangeeVide|RangeesVides]) :-
-    vider_cases(Rangee, RangeeVide),
-    vider_plateau(Rangees, RangeesVides).
-
-vider_cases([], []).
-vider_cases([case_claire|Cases], [case_claire|CasesVides]) :-
+vider_plateau([case_claire|Cases], [case_claire|CasesVides]) :-
     !,
-    vider_cases(Cases, CasesVides).
-vider_cases([_|Cases], [case_vide|CasesVides]) :-
-    vider_cases(Cases, CasesVides).
+    vider_plateau(Cases, CasesVides).
+vider_plateau([_|Cases], [case_vide|CasesVides]) :-
+    vider_plateau(Cases, CasesVides).
 
 :- end_tests(tests_ia_aleatoire).
