@@ -121,12 +121,32 @@ valeur_max( [C|Reste], Plateau, Couleur, Prof, Valeur ) :-
 %   sinon : faux
 terminal(Plateau, Couleur) :- coups_legaux(Plateau, Couleur, []).
 
-evaluer([], _, 0).
 
-evaluer([Couleur|T], Couleur, N) :-
-    evaluer(T, Couleur, N0),
+
+% compter(+Cases, +Couleur, -N)
+% N est le nombre de pièces (pions et dames) de Couleur dans la liste Cases.
+
+% Cas de base
+compter([], _, 0).
+
+% La case contient une pièce de Couleur : on compte 1
+compter([H|T], Couleur, N) :-
+    couleur_piece(H, Couleur),
+    compter(T, Couleur, N0),
     N is N0 + 1.
 
-evaluer([H|T], Couleur, N) :-
-    H \= Couleur,
-    evaluer(T, Couleur, N).
+% La case ne contient pas de pièce de Couleur (adverse, vide ou claire) : on ne compte pas
+compter([H|T], Couleur, N) :-
+    \+ couleur_piece(H, Couleur),
+    compter(T, Couleur, N).
+
+
+% evaluer(+Plateau, +Couleur, -Score)
+% Heuristique simple : (mes pièces) - (pièces adverses),
+% du point de vue de Couleur, le joueur qui doit jouer.
+evaluer(Plateau, Couleur, Score) :-
+    flatten(Plateau, Cases),              % liste de listes -> liste simple (sans effet si déjà plate)
+    couleur_adverse(Couleur, Adverse),
+    compter(Cases, Couleur, NMoi),
+    compter(Cases, Adverse, NAdv),
+    Score is NMoi - NAdv.
