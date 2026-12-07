@@ -16,6 +16,17 @@ test(pions_sur_cases_jouables) :-
     plateau_initial(Plateau),
     verifier_lignes_jouables(Plateau, 1).
 
+test( pions_sur_bonnes_lignes) :-
+    plateau_initial(Plateau),
+    verifier_lignes_initiales(Plateau, 1).
+
+test(centre_vide) :-
+    plateau_initial(Plateau),
+    Plateau = [_, _, _, _, Ligne5, Ligne6|_],
+    verifier_cases_attendues(Ligne5, 5, 1, case_vide),
+    verifier_cases_attendues(Ligne6, 6, 1, case_vide).
+
+
 verifier_lignes_de_dix_cases([]).
 verifier_lignes_de_dix_cases([Ligne|Lignes]) :-
     length(Ligne, 10),
@@ -51,5 +62,29 @@ verifier_cases_jouables([Case|Cases], NumeroLigne, NumeroColonne) :-
     ),
     ColonneSuivante is NumeroColonne + 1,
     verifier_cases_jouables(Cases, NumeroLigne, ColonneSuivante).
+
+
+verifier_lignes_initiales([], _).
+verifier_lignes_initiales([Ligne|Suite], NumeroLigne) :-
+    ( NumeroLigne =< 4 ->
+        verifier_cases_attendues(Ligne, NumeroLigne, 1, pion_noir)
+    ; NumeroLigne >= 7 ->
+        verifier_cases_attendues(Ligne, NumeroLigne, 1, pion_blanc)
+    ;
+        true
+    ),
+    LigneSuivante is NumeroLigne + 1,
+    verifier_lignes_initiales(Suite, LigneSuivante).
+
+verifier_cases_attendues([], _, _, _).
+verifier_cases_attendues([Case|Cases], Ligne, Colonne, CaseAttendue) :-
+    ( 0 is (Ligne + Colonne) mod 2 ->
+        Case == CaseAttendue
+    ;
+        Case == case_claire
+    ),
+    ColonneSuivante is Colonne + 1,
+    verifier_cases_attendues(Cases, Ligne, ColonneSuivante, CaseAttendue).
+
 
 :- end_tests(tests_dames_plateau).
