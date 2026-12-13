@@ -2,6 +2,7 @@
 :- consult('regles.pl').
 :- consult('../../ia/dames/ia_aleatoire.pl').
 :- consult('../../ia/dames/ia.pl').
+:- consult('coup_utilisateur.pl').
 
 
 % Lance une partie entre un joueur humain et une IA.
@@ -158,7 +159,7 @@ choisir_coup(ia(Niveau, _), Plateau, Joueur, _, afficher, Coup) :-
     !,
     meilleur_coup(Plateau, Joueur, Prof, Coup, _),
     write('Coup de l''IA : '),
-    write(Coup), nl.
+    afficher_coup_texte(Coup), nl.
 % IA NegaMax, simulation : choisit sans afficher.
 choisir_coup(ia(Niveau, _), Plateau, Joueur, _, silencieux, Coup) :-
     profondeur_niveau(Niveau, Prof),
@@ -166,41 +167,16 @@ choisir_coup(ia(Niveau, _), Plateau, Joueur, _, silencieux, Coup) :-
     meilleur_coup(Plateau, Joueur, Prof, Coup, _).
 
 % Demande au joueur de choisir un coup legal pendant une partie interactive.
-choisir_coup(joueur, _, _, CoupsLegaux, afficher, Coup) :-
-    afficher_coups_legaux(CoupsLegaux, 1),
-    lire_numero_coup(CoupsLegaux, Coup).
+choisir_coup(joueur, Plateau, Couleur, _, afficher, Coup) :-
+    coup_utilisateur(Plateau, Couleur, Coup).
 % Laisse l'IA choisir un coup et l'affiche pendant une partie interactive.
 choisir_coup(ia(_, _), _, _, CoupsLegaux, afficher, Coup) :-
     ia_aleatoire(CoupsLegaux, Coup),
     write('Coup de l''IA : '),
-    write(Coup), nl.
+    afficher_coup_texte(Coup), nl.
 % Choisit le coup de l'IA sans affichage pendant une simulation.
 choisir_coup(ia(_, _), _, _, CoupsLegaux, silencieux, Coup) :-
     ia_aleatoire(CoupsLegaux, Coup).
-
-% Affiche les coups legaux avec un numero pour simplifier la saisie humaine.
-afficher_coups_legaux([], _).
-afficher_coups_legaux([Coup|Coups], Numero) :-
-    write(Numero), write('. '), write(Coup), nl,
-    NumeroSuivant is Numero + 1,
-    afficher_coups_legaux(Coups, NumeroSuivant).
-
-
-% Lit un numero de coup valide et recommence si la saisie est invalide.
-lire_numero_coup(Coups, Coup) :-
-    length(Coups, NombreCoups),
-    repeat,
-    write('Choisissez le numero du coup (avec un point) : '),
-    read(Choix),
-    ( integer(Choix),
-      Choix >= 1,
-      Choix =< NombreCoups,
-      nth1(Choix, Coups, Coup) ->
-        !
-    ;
-        write('Choix invalide. Veuillez recommencer.'), nl,
-        fail
-    ).
 
 % Passe du joueur blanc au joueur noir, ou inversement.
 joueur_suivant(blanc, noir).

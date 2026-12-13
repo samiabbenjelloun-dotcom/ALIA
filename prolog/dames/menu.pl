@@ -122,6 +122,7 @@ lire_choix(Question, Minimum, Maximum, Choix) :-
     write('Entrez un nombre suivi d''un point (exemple : 1.).'), nl,
     write('Votre choix : '),
     read(Valeur),
+    read_line_to_string(user_input, _),
     ( integer(Valeur),
       Valeur >= Minimum,
       Valeur =< Maximum ->
@@ -140,6 +141,7 @@ lire_entier_positif(Question, Nombre) :-
     write('Entrez un entier strictement positif suivi d''un point (exemple : 3.).'), nl,
     write('Votre choix : '),
     read(Valeur),
+    read_line_to_string(user_input, _),
     ( integer(Valeur),
       Valeur > 0 ->
         Nombre = Valeur,

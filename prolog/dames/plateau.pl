@@ -19,7 +19,7 @@ plateau_initial([
 ]).
 
 afficher_plateau(Plateau) :-
-    write('     1 2 3 4 5 6 7 8 9 10'),
+    write('      A B C D E F G H I J'),
     nl,
     afficher_lignes(Plateau, 1).
 
@@ -27,9 +27,9 @@ afficher_lignes([], _).
 afficher_lignes(Plateau, NumeroLigne) :-
     taille_plateau(Taille),
     prendre_cases(Taille, Plateau, Ligne, Suite),
-    ( NumeroLigne < 10 -> write(' ') ; true ),
+    ( NumeroLigne < 10 -> write('  ') ; write(' ') ),
     write(NumeroLigne),
-    write(' | '),
+    write(' |'),
     afficher_cases(Ligne),
     nl,
     LigneSuivante is NumeroLigne + 1,
@@ -47,10 +47,10 @@ afficher_cases([Case|Cases]) :-
     afficher_cases(Cases).
 
 % Tu ne peux pas jouer sur les cases claires.
-afficher_case(case_claire) :- write('- ').
+afficher_case(case_claire) :- write(' -').
 % Tu peux uniquement jouer sur les cases vides.
-afficher_case(case_vide) :- write('. ').
-afficher_case(pion_blanc) :- write('b ').
-afficher_case(pion_noir) :- write('n ').
-afficher_case(dame_blanche) :- write('B ').
-afficher_case(dame_noire) :- write('N ').
+afficher_case(case_vide) :- write('  ').
+afficher_case(pion_blanc) :- write(' b').
+afficher_case(pion_noir) :- write(' n').
+afficher_case(dame_blanche) :- write(' B').
+afficher_case(dame_noire) :- write(' N').

@@ -1,6 +1,7 @@
 :- begin_tests(tests_dames_plateau).
 
 :- consult('../../prolog/dames/regles.pl').
+:- consult('../../prolog/dames/coup_utilisateur.pl').
 
 test(plateau_de_cent_cases) :-
     plateau_initial(Plateau),
@@ -25,6 +26,21 @@ test(centre_vide) :-
     plateau_initial(Plateau),
     verifier_rangee_centrale(Plateau, 5),
     verifier_rangee_centrale(Plateau, 6).
+
+test(position_vers_notation) :-
+    position_vers_case(position(7,3), 'C7'),
+    position_vers_case(position(10,10), 'J10').
+
+test(notation_vers_position) :-
+    normaliser_saisie('C7-D6', coup(position(7,3), [position(6,4)])),
+    normaliser_saisie('c7 e5 c3', coup(position(7,3),
+                                      [position(5,5), position(3,3)])).
+
+test(affichage_coup_en_notation) :-
+    with_output_to(string(Texte),
+                   afficher_coup_texte(coup(position(3,5),
+                                            [position(5,3)]))),
+    Texte == "E3-C5".
 
 compter_pions(_, [], 0).
 compter_pions(Pion, [Case|Cases], Nombre) :-
