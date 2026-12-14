@@ -154,11 +154,12 @@ profondeur_niveau(moyenne, 2).
 profondeur_niveau(difficile, 5).
 
 % IA NegaMax, partie interactive : choisit et affiche le coup.
-choisir_coup(ia(Niveau, _), Plateau, Joueur, _, afficher, Coup) :-
+choisir_coup(ia(Niveau, NomIA), Plateau, Joueur, _, afficher, Coup) :-
     profondeur_niveau(Niveau, Prof),
     !,
     meilleur_coup(Plateau, Joueur, Prof, Coup, _),
-    write('Coup de l''IA : '),
+    afficher_identite_ia(NomIA, Niveau),
+    write(' joue : '),
     afficher_coup_texte(Coup), nl.
 % IA NegaMax, simulation : choisit sans afficher.
 choisir_coup(ia(Niveau, _), Plateau, Joueur, _, silencieux, Coup) :-
@@ -170,13 +171,21 @@ choisir_coup(ia(Niveau, _), Plateau, Joueur, _, silencieux, Coup) :-
 choisir_coup(joueur, Plateau, Couleur, _, afficher, Coup) :-
     coup_utilisateur(Plateau, Couleur, Coup).
 % Laisse l'IA choisir un coup et l'affiche pendant une partie interactive.
-choisir_coup(ia(_, _), _, _, CoupsLegaux, afficher, Coup) :-
+choisir_coup(ia(Niveau, NomIA), _, _, CoupsLegaux, afficher, Coup) :-
     ia_aleatoire(CoupsLegaux, Coup),
-    write('Coup de l''IA : '),
+    afficher_identite_ia(NomIA, Niveau),
+    write(' joue aleatoirement : '),
     afficher_coup_texte(Coup), nl.
 % Choisit le coup de l'IA sans affichage pendant une simulation.
 choisir_coup(ia(_, _), _, _, CoupsLegaux, silencieux, Coup) :-
     ia_aleatoire(CoupsLegaux, Coup).
+
+% Affiche l'identite de l'IA et le niveau choisi.
+afficher_identite_ia(NomIA, Niveau) :-
+    write(NomIA),
+    write(' (niveau '),
+    write(Niveau),
+    write(')').
 
 % Passe du joueur blanc au joueur noir, ou inversement.
 joueur_suivant(blanc, noir).

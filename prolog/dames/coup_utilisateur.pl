@@ -81,6 +81,10 @@ afficher_chemin_texte([Position|Suite]) :-
 
 % Demande au joueur de saisir un coup en notation echiquier.
 saisir_coup(CoupsLegaux, Coup) :-
+    write('Entrez la case de depart puis les cases d''arrivee,'),
+    write(' separees par des tirets.'), nl,
+    write('Exemple : C7-D6 pour un deplacement simple.'), nl,
+    write('Pour une rafle, indiquez chaque arrivee : C7-E5-G3.'), nl,
     repeat,
     write('Votre coup : '),
     read_line_to_string(user_input, Saisie),
