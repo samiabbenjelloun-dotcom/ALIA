@@ -38,14 +38,3 @@ plusieurs parties.
 
 Les niveaux Facile, Moyenne et Difficile utilisent NegaMax avec elagage
 Alpha-Beta. Une profondeur plus elevee peut augmenter le temps de calcul.
-
-## Lancer les tests
-
-```sh
-swipl -q -s test/morpion/test_morpion.pl -g run_tests -t halt
-swipl -q -s test/dames/tests_heuristique.pl -g run_tests -t halt
-swipl -q -s test/dames/tests_ia_aleatoire.pl -g run_tests -t halt
-swipl -q -s test/dames/tests_plateau.pl -g run_tests -t halt
-swipl -q -s test/dames/tests_regles.pl -g run_tests -t halt
-swipl -q -s test/dames/tests_partie.pl -g run_tests -t halt
-```
