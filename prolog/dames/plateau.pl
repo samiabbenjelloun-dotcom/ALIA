@@ -1,10 +1,9 @@
 taille_plateau(10).
 nombre_pions_initial(20).
 
-% Le plateau est une liste plate parcourue rangée par rangée.
-% Les lignes sont ordonnées de haut en bas et les colonnes de gauche à droite.
-% Les cases jouables sont en haut a gauche sur les lignes impaires.
-% Les noirs commencent en haut, les blancs en bas et jouent le premier coup.
+% Le plateau est stocké dans une liste, ligne par ligne.
+% Les cases jouables commencent en haut à gauche sur les lignes impaires.
+% Les noirs commencent en haut du plateau; les blancs jouent en premier.
 plateau_initial([
     pion_noir, case_claire, pion_noir, case_claire, pion_noir, case_claire, pion_noir, case_claire, pion_noir, case_claire,
     case_claire, pion_noir, case_claire, pion_noir, case_claire, pion_noir, case_claire, pion_noir, case_claire, pion_noir,
@@ -46,9 +45,9 @@ afficher_cases([Case|Cases]) :-
     afficher_case(Case),
     afficher_cases(Cases).
 
-% Tu ne peux pas jouer sur les cases claires.
+% Les cases claires ne sont pas jouables.
 afficher_case(case_claire) :- write(' -').
-% Tu peux uniquement jouer sur les cases vides.
+% Les cases vides n'affichent aucune pièce.
 afficher_case(case_vide) :- write('  ').
 afficher_case(pion_blanc) :- write(' b').
 afficher_case(pion_noir) :- write(' n').

@@ -1,17 +1,17 @@
 :- ensure_loaded('../../prolog/dames/regles.pl').
 
-% Poids modifiables (dynamic : on peut les changer pour faire des tournois)
+% Poids utilisés pour évaluer une position.
 :- dynamic poids/2.
-poids(pion,       100).   % valeur d'un pion
-poids(dame,       300).   % une dame volante vaut environ 3 pions
-poids(avancement,   3).   % points par rangée parcourue par un pion
-poids(centre,       5).   % bonus pièce dans la zone centrale
-poids(base,         4).   % bonus pion resté sur sa rangée de départ
-poids(diagonale,   10).   % bonus dame sur la grande diagonale
+poids(pion,       100).   % Valeur d'un pion.
+poids(dame,       300).   % Valeur d'une dame.
+poids(avancement,   3).   % Bonus par rangée parcourue.
+poids(centre,       5).   % Bonus pour une pièce au centre.
+poids(base,         4).   % Bonus pour un pion sur sa rangée de départ.
+poids(diagonale,   10).   % Bonus pour une dame sur la grande diagonale.
 
-valeur_victoire(50000).   % une défaite vaut -50000
+valeur_victoire(50000).   % Valeur utilisée pour une position perdue.
 
-% evaluer(+Plateau, +Couleur, -Valeur) : point de vue de Couleur (qui doit jouer)
+% Évalue le plateau du point de vue du joueur qui doit jouer.
 evaluer(Plateau, Couleur, Valeur) :-
     coups_legaux(Plateau, Couleur, Coups),
     (   Coups == []
@@ -22,7 +22,7 @@ evaluer(Plateau, Couleur, Valeur) :-
         Valeur is ScoreCouleur - ScoreAdverse
     ).
 
-% score_camp(+Plateau, +Couleur, -Score) : somme des valeurs des pièces du camp
+% Additionne les valeurs des pièces d'une couleur.
 score_camp(Plateau, Couleur, Score) :-
     findall(V,
             (   numero_case(Ligne),
@@ -34,7 +34,7 @@ score_camp(Plateau, Couleur, Score) :-
             Valeurs),
     sum_list(Valeurs, Score).
 
-% Pion : matériel + avancement + centre + rangée de base
+% Évalue un pion selon sa position et son avancement.
 valeur_piece(Piece, Couleur, Ligne, Colonne, Valeur) :-
     pion(Piece), !,
     poids(pion, Materiel),
@@ -43,18 +43,18 @@ valeur_piece(Piece, Couleur, Ligne, Colonne, Valeur) :-
     bonus_centre(Ligne, Colonne, BonusCentre),
     bonus_base(Couleur, Ligne, BonusBase),
     Valeur is Materiel + PoidsAvancement * Avancement + BonusCentre + BonusBase.
-% Dame : matériel + centre + grande diagonale
+% Évalue une dame selon sa position.
 valeur_piece(_, _, Ligne, Colonne, Valeur) :-
     poids(dame, Materiel),
     bonus_centre(Ligne, Colonne, BonusCentre),
     bonus_diagonale(Ligne, Colonne, BonusDiagonale),
     Valeur is Materiel + BonusCentre + BonusDiagonale.
 
-% rangées parcourues depuis la rangée de départ (0 au départ, 9 à la promotion)
+% Compte les rangées parcourues depuis la rangée de départ.
 avancement(blanc, Ligne, Rangees) :- taille_plateau(T), Rangees is T - Ligne.
 avancement(noir,  Ligne, Rangees) :- Rangees is Ligne - 1.
 
-% zone centrale : lignes 4..7 et colonnes 4..7
+% Donne un bonus aux pièces situées au centre du plateau.
 bonus_centre(Ligne, Colonne, Bonus) :-
     (   Ligne >= 4, Ligne =< 7, Colonne >= 4, Colonne =< 7
     ->  poids(centre, Bonus)
@@ -66,6 +66,6 @@ bonus_base(Couleur, Ligne, Bonus) :-
 ligne_de_base(blanc, Ligne) :- taille_plateau(Ligne).
 ligne_de_base(noir, 1).
 
-% grande diagonale : les cases (1,1), (2,2), ..., (10,10)
+% Donne un bonus aux dames sur la grande diagonale.
 bonus_diagonale(Ligne, Colonne, Bonus) :-
     (   Ligne =:= Colonne -> poids(diagonale, Bonus) ; Bonus = 0 ).

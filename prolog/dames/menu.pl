@@ -1,5 +1,4 @@
-% Point d'entree du menu : collecte la configuration, l'affiche, puis lance
-% le mode de jeu choisi.
+% Demande les options du menu puis lance le mode choisi.
 :- consult('partie.pl').
 
 menu :-
@@ -11,13 +10,13 @@ menu :-
     lire_choix('Choisissez un mode de jeu.', 1, 3, Mode),
     configurer_mode(Mode).
 
-% Associe chaque numero de niveau a son nom symbolique.
+% Associe chaque numéro au niveau d'IA correspondant.
 niveau_ia(1, random).
 niveau_ia(2, facile).
 niveau_ia(3, moyenne).
 niveau_ia(4, difficile).
 
-% Configure le mode Joueur VS IA, affiche le recapitulatif et lance le jeu.
+% Configure et lance une partie entre le joueur et une IA.
 configurer_mode(1) :-
     nl,
     write('Niveau de l''IA :'), nl,
@@ -37,7 +36,7 @@ configurer_mode(1) :-
     write('Premier joueur : '), write(PremierJoueur), nl,
     lancer_joueur_vs_ia(NiveauIA, PremierJoueur).
 
-% Configure le mode IA VS IA, affiche le recapitulatif et lance le jeu.
+% Configure et lance une partie entre deux IA.
 configurer_mode(2) :-
     nl,
     write('Niveau de l''IA 1 :'), nl,
@@ -63,7 +62,7 @@ configurer_mode(2) :-
     write('Premier joueur : '), write(PremierJoueur), nl,
     lancer_ia_vs_ia(NiveauIA1, NiveauIA2, PremierJoueur).
 
-% Configure la generation de parties multiples et lance son squelette.
+% Configure et lance la simulation de plusieurs parties.
 configurer_mode(3) :-
     nl,
     lire_entier_positif('Combien de parties faut-il simuler ?', NbParties),
@@ -93,28 +92,27 @@ configurer_mode(3) :-
     write('Premier joueur : '), write(Premier), nl,
     lancer_generation(NbParties, NiveauIA1, NiveauIA2, Premier).
 
-% Affiche les choix de niveau communs aux modes IA.
+% Affiche les niveaux disponibles.
 afficher_options_niveau :-
     write('1. Random'), nl,
     write('2. Facile'), nl,
     write('3. Moyenne'), nl,
     write('4. Difficile'), nl.
 
-% Convertit le choix du mode Joueur VS IA en premier joueur symbolique.
+% Convertit le choix du premier joueur en valeur interne.
 premier_joueur(1, joueur).
 premier_joueur(2, ia).
 
-% Convertit le choix du mode IA VS IA en premier joueur symbolique.
+% Convertit le choix de l'IA qui commence en valeur interne.
 premier_ia(1, ia1).
 premier_ia(2, ia2).
 
-% Convertit le choix du mode generation en premier joueur symbolique.
+% Convertit le choix du premier joueur en valeur interne.
 premier_generation(1, ia1).
 premier_generation(2, ia2).
 premier_generation(3, alternance).
 
-% Lit un choix entier compris entre Minimum et Maximum et recommence
-% proprement tant que la valeur saisie ne respecte pas ces bornes.
+% Redemande un nombre tant que le choix n'est pas compris entre les bornes.
 lire_choix(Question, Minimum, Maximum, Choix) :-
     repeat,
     nl,
@@ -133,7 +131,7 @@ lire_choix(Question, Minimum, Maximum, Choix) :-
         fail
     ).
 
-% Lit un entier strictement positif et redemande la saisie si elle est invalide.
+% Redemande un nombre tant que la saisie n'est pas positive.
 lire_entier_positif(Question, Nombre) :-
     repeat,
     nl,
@@ -151,14 +149,14 @@ lire_entier_positif(Question, Nombre) :-
         fail
     ).
 
-% Lance une partie Joueur VS IA avec le moteur de partie.
+% Lance une partie entre le joueur et une IA.
 lancer_joueur_vs_ia(NiveauIA, PremierJoueur) :-
     lancer_partie_joueur_ia(NiveauIA, PremierJoueur).
 
-% Lance une partie entre deux IA avec le moteur de partie.
+% Lance une partie entre deux IA.
 lancer_ia_vs_ia(NiveauIA1, NiveauIA2, PremierJoueur) :-
     lancer_partie_ia_ia(NiveauIA1, NiveauIA2, PremierJoueur).
 
-% Lance la simulation du nombre de parties demande.
+% Lance la simulation demandée.
 lancer_generation(NbParties, NiveauIA1, NiveauIA2, Premier) :-
     lancer_simulation(NbParties, NiveauIA1, NiveauIA2, Premier).

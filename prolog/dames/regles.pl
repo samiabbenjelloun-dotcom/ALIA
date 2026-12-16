@@ -1,16 +1,16 @@
-% Charge les prédicats du fichier plateau.pl (comme taille_plateau/1 et plateau_initial/1)
+% Charge la définition du plateau.
 :- consult(plateau).
 
 couleur(blanc).
 couleur(noir).
 
-% couleur_piece associe chaque pion ou dame à son camp
+% Associe chaque pièce à sa couleur.
 couleur_piece(pion_blanc, blanc).
 couleur_piece(dame_blanche, blanc).
 couleur_piece(pion_noir, noir).
 couleur_piece(dame_noire, noir).
 
-% indiquer ladversaire dune couleur
+% Donne la couleur adverse.
 couleur_adverse(blanc, noir).
 couleur_adverse(noir, blanc).
 
@@ -22,36 +22,30 @@ direction(1, 1).
 direction_colonne(-1).
 direction_colonne(1).
 
-% precise dans quel sens avance un pion : les blancs vers les lignes plus petites 
-% et les noirs vers les lignes plus grandes
-% les pions peuvent toutefois capturer dans les quatre directions 
+% Les pions avancent vers l'avant, mais peuvent capturer dans les deux sens.
 direction_avant(blanc, -1).
 direction_avant(noir, 1).
 
-% Une prise est obligatoire et seules les prises du plus grand nombre de
-% pieces sont conservees. Un coup est coup(position(Ligne, Colonne), Chemin).
+% Les prises sont obligatoires. Seuls les chemins qui prennent le plus de pièces
+% sont conservés. Un coup contient la position de départ et son chemin.
 
-% on lui donne letat actuel du plateau et la couleur du joueur 
-% elle retourne la liste des actions autorisees
+% Cherche les coups légaux pour la couleur demandée.
 coups_legaux(Plateau, Couleur, Coups) :-
-    % verifie que la couleur est blanc ou noir
+    % Vérifie que la couleur est valide.
     couleur(Couleur),
     !,
-    % rassemble TOUTES les prises possibles, pour toutes les pieces du camp
+    % Cherche les prises possibles.
     findall(Coup, coup_avec_prise(Plateau, Couleur, Coup), Prises),
-    % si la liste Prises est vide, le predicat cherche les deplacements simples
+    % S'il n'y a pas de prise, cherche les déplacements simples.
     ( Prises == [] ->
         findall(Coup, coup_sans_prise(Plateau, Couleur, Coup), Coups)
     ;
-    % sinon, il calcule le plus grand nombre de pieces capturables et ne garde que 
-    % les coups qui atteignent ce maximum
+    % Sinon, garde les prises qui capturent le plus de pièces.
         longueur_maximale(Prises, Maximum),
         garder_coups_maximaux(Prises, Maximum, Coups)
     ).
 
-% construction dune prise
-% coup_avec_prise parcourt les lignes et colonnes, trouve une piece de la couleur
-% demandee, puis cherche une prise possible avec elle 
+% Cherche les prises possibles pour chaque pièce de la couleur.
 coup_avec_prise(Plateau, Couleur,
         coup(position(Ligne, Colonne), [Destination|Suite])) :-
     numero_case(Ligne),
@@ -62,23 +56,22 @@ coup_avec_prise(Plateau, Couleur,
         position(Ligne, Colonne), Destination, PlateauApresPrise),
     prises_suivantes(PlateauApresPrise, Couleur, Piece, Destination, Suite).
 
-% explore la suite du chemin recursivement 
+% Continue le chemin tant qu'une autre prise est possible.
 prises_suivantes(Plateau, Couleur, Piece, Position, []) :-
-% le \+ signifie ici que Prolog ne peut pas prouver quune prise suivante existe
     \+ prise_suivante(Plateau, Couleur, Piece, Position, _, _).
 prises_suivantes(Plateau, Couleur, Piece, Position, [Destination|Suite]) :-
     prise_suivante(Plateau, Couleur, Piece,
         Position, Destination, PlateauApresPrise),
     prises_suivantes(PlateauApresPrise, Couleur, Piece, Destination, Suite).
 
-% effectue une prise dans un plateau elementaire
+% Applique une prise au plateau.
 prise_suivante(Plateau, Couleur, Piece, Depart, Arrivee, NouveauPlateau) :-
     prise_elementaire(Plateau, Couleur, Piece, Depart, Arrivee, PiecePris),
     modifier_case(Plateau, Depart, case_vide, Plateau1),
     modifier_case(Plateau1, PiecePris, piece_prise, Plateau2),
     modifier_case(Plateau2, Arrivee, Piece, NouveauPlateau).
 
-% prise_elementaire pour un pion et pour une dame  
+% Prise d'un pion.
 prise_elementaire(Plateau, Couleur, Piece,
         position(Ligne, Colonne), position(LigneArrivee, ColonneArrivee),
         position(LignePrise, ColonnePrise)) :-
@@ -91,6 +84,7 @@ prise_elementaire(Plateau, Couleur, Piece,
     case_plateau(Plateau, position(LignePrise, ColonnePrise), PieceAdverse),
     piece_adverse(PieceAdverse, Couleur),
     case_plateau(Plateau, position(LigneArrivee, ColonneArrivee), case_vide).
+% Prise d'une dame.
 prise_elementaire(Plateau, Couleur, Piece, Depart, Arrivee, PiecePris) :-
     dame(Piece),
     direction(DeltaLigne, DeltaColonne),
@@ -99,9 +93,7 @@ prise_elementaire(Plateau, Couleur, Piece, Depart, Arrivee, PiecePris) :-
     case_vide_apres_piece(Plateau, PiecePris,
         DeltaLigne, DeltaColonne, Arrivee).
 
-% avance sur une diagonale jusqua rencontrer la premiere piece 
-% Si elle est adverse, case_vide_apres_piece/5 énumère les cases libres derrière : 
-% chacune peut être une destination de prise.
+% Cherche la première pièce sur une diagonale.
 premiere_piece_adverse(Plateau, Couleur,
         position(Ligne, Colonne), DeltaLigne, DeltaColonne, PiecePris) :-
     LigneSuivante is Ligne + DeltaLigne,
@@ -128,7 +120,7 @@ case_vide_apres_piece(Plateau,
             DeltaLigne, DeltaColonne, Arrivee)
     ).
 
-% parcourt le plateau à la recherche des pièces du joueur, puis appelle deplacement_simple
+% Cherche un déplacement simple pour chaque pièce de la couleur.
 coup_sans_prise(Plateau, Couleur,
         coup(position(Ligne, Colonne), [position(LigneArrivee, ColonneArrivee)])) :-
     numero_case(Ligne),
@@ -138,9 +130,7 @@ coup_sans_prise(Plateau, Couleur,
     deplacement_simple(Plateau, Couleur, Piece,
         position(Ligne, Colonne), position(LigneArrivee, ColonneArrivee)).
 
-% pour un pion, direction_avant fournit son sens de deplacement et 
-% direction_colonne les deux diagonales possibles 
-% la destination doit etre case_vide 
+% Déplacement d'un pion vers une case voisine libre.
 deplacement_simple(Plateau, Couleur, Piece,
         position(Ligne, Colonne), position(LigneArrivee, ColonneArrivee)) :-
     pion(Piece),
@@ -149,7 +139,7 @@ deplacement_simple(Plateau, Couleur, Piece,
     LigneArrivee is Ligne + DeltaLigne,
     ColonneArrivee is Colonne + DeltaColonne,
     case_plateau(Plateau, position(LigneArrivee, ColonneArrivee), case_vide).
-% pour une dame, les quatre directions sont essayées 
+% Déplacement d'une dame sur une diagonale.
 deplacement_simple(Plateau, _, Piece,
         position(Ligne, Colonne), position(LigneArrivee, ColonneArrivee)) :-
     dame(Piece),
@@ -157,7 +147,7 @@ deplacement_simple(Plateau, _, Piece,
     case_vide_sur_diagonale(Plateau, Ligne, Colonne,
         DeltaLigne, DeltaColonne, LigneArrivee, ColonneArrivee).
 
-% avance recursivement tant que les cases sont libres et propose chacune delles comme destination 
+% Parcourt une diagonale et propose chaque case libre comme destination.
 case_vide_sur_diagonale(Plateau, Ligne, Colonne,
         DeltaLigne, DeltaColonne, LigneArrivee, ColonneArrivee) :-
     LigneSuivante is Ligne + DeltaLigne,
@@ -184,7 +174,7 @@ numero_case(Numero) :-
     taille_plateau(Taille),
     numero_case(1, Taille, Numero).
 
-% génère les numéros de 1 à la taille du plateau, ici 10.
+% Donne les numéros de ligne et de colonne du plateau.
 numero_case(Courant, Taille, Courant) :-
     Courant =< Taille.
 numero_case(Courant, Taille, Numero) :-
@@ -192,7 +182,7 @@ numero_case(Courant, Taille, Numero) :-
     Suivant is Courant + 1,
     numero_case(Suivant, Taille, Numero).
 
-% lit la case à une position telle que position(7, 3)
+% Lit la case à la position indiquée.
 case_plateau(Plateau, position(Ligne, Colonne), Case) :-
     indice_case(position(Ligne, Colonne), Indice),
     element_liste(Plateau, Indice, Case).
@@ -203,16 +193,14 @@ indice_case(position(Ligne, Colonne), Indice) :-
     taille_plateau(Taille),
     Indice is (Ligne - 1) * Taille + Colonne.
 
-% descend récursivement dans une liste pour obtenir son élément numéro 1, 2, etc.
+% Lit l'élément à la position indiquée dans la liste.
 element_liste([Tete|_], 1, Tete) :- !.
 element_liste([_|Suite], Numero, Element) :-
     Numero > 1,
     NumeroSuivant is Numero - 1,
     element_liste(Suite, NumeroSuivant, Element).
 
-% modifier_case/4 et modifier_element/4 reconstruisent les listes pour remplacer une case. 
-% Elles ne modifient pas le plateau d’origine : elles produisent une nouvelle liste.
-
+% Remplace une case en créant un nouveau plateau.
 modifier_case(Plateau, position(Ligne, Colonne), Case, NouveauPlateau) :-
     indice_case(position(Ligne, Colonne), Indice),
     modifier_element(Plateau, Indice, Case, NouveauPlateau).
@@ -223,10 +211,7 @@ modifier_element([Tete|Suite], Numero, Element, [Tete|NouvelleSuite]) :-
     NumeroSuivant is Numero - 1,
     modifier_element(Suite, NumeroSuivant, Element, NouvelleSuite).
 
-% longueur_liste/2 compte récursivement le nombre de destinations dans un chemin. 
-% Comme chaque destination correspond à une prise, cette longueur donne le nombre de 
-% pièces prises.
-% trouve la plus grande longueur parmi les séquences possibles.
+% Trouve le nombre maximal de prises parmi les chemins possibles.
 longueur_maximale([Coup|Suite], Maximum) :-
     Coup = coup(_, Chemin),
     longueur_liste(Chemin, Longueur),
@@ -238,8 +223,7 @@ longueur_maximale([Coup|Suite], Maximum) :-
     ).
 longueur_maximale([], 0).
 
-% filtre ensuite la liste en conservant toutes les séquences de cette longueur. 
-% S’il y a plusieurs prises maximales (de meme valeur), elles restent toutes disponibles.
+% Garde tous les chemins qui atteignent ce maximum.
 garder_coups_maximaux([], _, []).
 garder_coups_maximaux([Coup|Suite], Maximum, Coups) :-
     Coup = coup(_, Chemin),
@@ -256,7 +240,7 @@ longueur_liste([_|Suite], Longueur) :-
     longueur_liste(Suite, LongueurSuite),
     Longueur is LongueurSuite + 1.
 
-% Applique un coup legal et promeut un pion arrive sur la ligne adverse.
+% Applique un coup légal et transforme un pion arrivé à la dernière rangée en dame.
 appliquer_coup(Plateau, Coup, NouveauPlateau) :-
     Coup = coup(Depart, Chemin),
     Chemin = [_|_],
@@ -271,7 +255,7 @@ appliquer_coup(Plateau, Coup, NouveauPlateau) :-
     modifier_case(PlateauNettoye, PositionFinale, PieceFinal, NouveauPlateau),
     !.
 
-% déplace la pièce destination après destination. 
+% Applique chaque étape du chemin.
 appliquer_chemin(Plateau, _, Position, _, [], Plateau, Position).
 appliquer_chemin(Plateau, Couleur, Position, Piece,
         [Destination|Suite], NouveauPlateau, PositionFinale) :-
@@ -285,8 +269,7 @@ appliquer_chemin(Plateau, Couleur, Position, Piece,
     appliquer_chemin(Plateau3, Couleur, Destination, Piece, Suite,
         NouveauPlateau, PositionFinale).
 
-% cherche si une pièce adverse se trouve entre deux positions : 
-% cela distingue une prise d’un déplacement simple.
+% Cherche une pièce adverse entre le départ et l'arrivée.
 piece_capturee_sur_trajet(Plateau, Couleur, Depart, Arrivee, PiecePris) :-
     direction_diagonale(Depart, Arrivee, DeltaLigne, DeltaColonne),
     premiere_piece_adverse_avant(Plateau, Couleur, Depart, Arrivee,
@@ -323,8 +306,7 @@ direction_diagonale(position(Ligne, Colonne), position(LigneArrivee, ColonneArri
     ( LigneArrivee > Ligne -> DeltaLigne = 1 ; DeltaLigne = -1 ),
     ( ColonneArrivee > Colonne -> DeltaColonne = 1 ; DeltaColonne = -1 ).
 
-% Remplace chaque marqueur piece_prise par case_vide dans le plateau plat.
-
+% Retire du plateau les pièces qui ont été prises.
 nettoyer_plateau([], []).
 nettoyer_plateau([piece_prise|Suite], [case_vide|NouvelleSuite]) :-
     nettoyer_plateau(Suite, NouvelleSuite).
@@ -332,8 +314,7 @@ nettoyer_plateau([Case|Suite], [Case|NouvelleSuite]) :-
     Case \== piece_prise,
     nettoyer_plateau(Suite, NouvelleSuite).
 
-% transforme un pion blanc arrivé ligne 1 en dame_blanche, 
-% ou un pion noir arrivé ligne 10 en dame_noire
+% Transforme un pion qui atteint la dernière rangée en dame.
 piece_apres_coup(pion_blanc, position(1, _), dame_blanche) :- !.
 piece_apres_coup(pion_noir, position(10, _), dame_noire) :- !.
 piece_apres_coup(Piece, _, Piece).

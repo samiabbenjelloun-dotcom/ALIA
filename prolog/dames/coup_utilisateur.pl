@@ -1,6 +1,6 @@
 :- consult(regles).
 
-% Le coup retourne est un element de la liste des coups legaux.
+% Le coup choisi doit faire partie des coups légaux.
 coup_utilisateur(Plateau, Couleur, Coup) :-
     coups_legaux(Plateau, Couleur, CoupsLegaux),
     ( CoupsLegaux == [] ->
@@ -12,7 +12,7 @@ coup_utilisateur(Plateau, Couleur, Coup) :-
         saisir_coup(CoupsLegaux, Coup)
     ).
 
-% Affiche les prises obligatoires ou les pieces pouvant bouger.
+% Affiche les pièces qui peuvent jouer ou capturer.
 afficher_contexte_coups(Plateau, CoupsLegaux) :-
     include_coups_avec_prise(Plateau, CoupsLegaux, Prises),
     ( Prises == [] ->
@@ -79,7 +79,7 @@ afficher_chemin_texte([Position|Suite]) :-
     write(Case),
     afficher_chemin_texte(Suite).
 
-% Demande au joueur de saisir un coup en notation echiquier.
+% Demande un coup en notation échiquier.
 saisir_coup(CoupsLegaux, Coup) :-
     write('Entrez la case de depart puis les cases d''arrivee,'),
     write(' separees par des tirets.'), nl,
@@ -109,7 +109,7 @@ traiter_saisie(_, _, _) :-
     write('Coup invalide ou illegal. Reessayez.'), nl,
     fail.
 
-% Convertit "C7-D6", "C7 D6" ou "c7-e5-c3" en structure Coup.
+% Convertit la saisie du joueur en coup.
 normaliser_saisie(Saisie, Coup) :-
     string_upper(Saisie, SaisieNormalisee),
     split_string(SaisieNormalisee, " -\t\r\n", " -\t\r\n", Cases),
@@ -124,7 +124,7 @@ case_string_vers_position(CaseString, Position) :-
     atom_string(Case, CaseString),
     case_vers_position(Case, Position).
 
-% Convertit A1-J10 et retourne sa position interne.
+% Convertit une case comme A1 ou J10 en position sur le plateau.
 case_vers_position(Case, position(Ligne, Colonne)) :-
     sub_atom(Case, 0, 1, _, LettreColonne),
     atom_codes(LettreColonne, [CodeLettre]),
@@ -138,7 +138,7 @@ case_vers_position(Case, position(Ligne, Colonne)) :-
     Ligne =< 10,
     Colonne is CodeLettre - 64.
 
-% Convertit une position interne en notation lisible.
+% Convertit une position du plateau en notation échiquier.
 position_vers_case(position(Ligne, Colonne), Case) :-
     Colonne >= 1,
     Colonne =< 10,

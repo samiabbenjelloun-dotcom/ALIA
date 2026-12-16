@@ -2,39 +2,38 @@
 
 ## Jouer aux dames
 
-Depuis la racine du projet, lancer le menu dans PowerShell :
+Depuis la racine du projet, lancez le menu avec SWI-Prolog :
 
 ```sh
 swipl -q -s .\prolog\dames\menu.pl -g menu -t halt
 ```
 
-Le menu propose trois modes : Joueur contre IA, IA contre IA et simulation de
+Le menu propose trois modes : joueur contre IA, IA contre IA et simulation de
 plusieurs parties.
 
-### Regles du jeu
+### Règles du jeu
 
-- Le plateau comporte 10 x 10 cases et chaque joueur commence avec 20 pions.
-  Seules les cases foncees sont jouables.
+- Le plateau comporte 10 x 10 cases. Chaque joueur commence avec 20 pions.
+  Seules les cases foncées sont jouables.
 - Les blancs commencent.
-- Un pion avance d'une case en diagonale vers l'avant. Pour capturer, il saute
-  par-dessus un pion adverse et peut le faire vers l'avant ou vers l'arriere.
-- Une dame se deplace en diagonale sur plusieurs cases libres. Elle peut
-  capturer une piece adverse a distance et atterrir sur une case libre situee
-  derriere celle-ci.
-- La prise est obligatoire. Si plusieurs prises sont possibles, il faut choisir
-  un chemin qui capture le plus grand nombre de pieces.
-- Une prise multiple se poursuit tant qu'une nouvelle capture est possible.
-- Un pion qui atteint la derniere rangee devient une dame a la fin de son coup.
+- Un pion avance d'une case en diagonale. Il peut capturer vers l'avant ou
+  vers l'arrière en sautant par-dessus un pion adverse.
+- Une dame se déplace en diagonale sur plusieurs cases libres et peut capturer
+  une pièce adverse à distance.
+- Les prises sont obligatoires. Lorsqu'il existe plusieurs prises, il faut
+  choisir un chemin qui capture le plus de pièces.
+- Une prise multiple continue tant qu'une autre capture est possible.
+- Un pion qui atteint la dernière rangée devient une dame à la fin de son coup.
 - Un joueur qui ne peut plus jouer perd.
-- La partie est nulle apres 25 coups de chaque joueur sans deplacement de pion
-  ni prise (seuls des deplacements de dames ont alors ete joues).
+- La partie est nulle après 25 tours de chaque joueur sans mouvement de pion
+  ni prise.
 
 ### Niveaux de l'IA
 
-- **Random** : choisit aleatoirement parmi les coups legaux.
-- **Facile** : recherche a profondeur 1.
-- **Moyenne** : recherche a profondeur 2.
-- **Difficile** : recherche a profondeur 5.
+- **Random** : choisit un coup légal au hasard.
+- **Facile** : recherche à la profondeur 1.
+- **Moyenne** : recherche à la profondeur 2.
+- **Difficile** : recherche à la profondeur 5.
 
-Les niveaux Facile, Moyenne et Difficile utilisent NegaMax avec elagage
-Alpha-Beta. Une profondeur plus elevee peut augmenter le temps de calcul.
+Les trois derniers niveaux utilisent NegaMax avec élagage Alpha-Beta. Une
+profondeur plus élevée peut augmenter le temps de calcul.
